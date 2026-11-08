@@ -1,3 +1,9 @@
+## 2026-11-08 – Single Download Worker at a Time
+
+- **Bug Fix:** `downloadWorker` deletes its own one-shot trigger when it starts, so while it ran nothing showed that a worker was active. A manual download from the sidebar (`downloadEpisode`) or the 6-hour scan (`podcastManager`) during that time scheduled a new worker, which could start after one minute while the first was still downloading the same queue head – two Drive upload sessions, a duplicate file and two runs writing the same queue cell.
+- `downloadWorker` now takes a script lock with `tryLock(0)` (no waiting). A second worker deletes its own fired trigger and exits immediately; the running worker re-schedules itself at the end while the queue is not empty, so queue order and the newly queued episode are unaffected. The former body moved unchanged to `runDownloadWorker_`. Apps Script releases the lock when an execution ends, including a hard timeout.
+- Version date updated in `Code.gs`, `Sidebar.html` and `index.html`.
+
 ## 2026-10-13 – Management Dialog Rewritten for Non-Technical Users
 
 Goal: a user who is uneasy with technology should always know what to click, what just happened, and where the files are. No new screens or settings were added; existing controls were renamed, reworded or made visible.

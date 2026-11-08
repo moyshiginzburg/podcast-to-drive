@@ -2,7 +2,7 @@
  * Podcast to Drive
  * Author: Moyshi
  * GitHub: https://github.com/moyshiginzburg/podcast-to-drive
- * Version: 2026-10-13
+ * Version: 2026-11-08
  * License: AGPL-3.0
  */
 
@@ -2748,7 +2748,36 @@ function podcastManager() {
  *     counted for it (`recordEpisodeFailure`). The next scan queues it again, until it has
  *     failed `MAX_EPISODE_FAILURES` rounds – then the scan stops trying.
  */
+/**
+ * Purpose: Entry point of the one-shot download trigger; guarantees that only one worker
+ *   processes the queue at a time.
+ * Operation: The worker deletes its own trigger when it starts, so while it runs (up to ~4
+ *   minutes) nothing marks it as "running". A manual download from the sidebar or the 6-hour
+ *   scan then schedules a new worker, which could start while the first is still downloading
+ *   the same queue head – two Drive upload sessions and a duplicate file. A script lock taken
+ *   with tryLock(0) (no waiting) prevents that: a second worker cleans up its own fired trigger
+ *   and exits at once. The running worker re-schedules itself at the end whenever the queue is
+ *   not empty, so the newly queued episode is still picked up in queue order. Apps Script
+ *   releases the lock automatically when an execution ends, even after a hard timeout.
+ */
 function downloadWorker() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) {
+    deleteDownloadWorkerTrigger();
+    debugStep('downloadWorker: another worker is running – exiting', null, Date.now());
+    return;
+  }
+  try {
+    runDownloadWorker_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Purpose: Process the head of the download queue (body of downloadWorker, runs under its lock).
+ */
+function runDownloadWorker_() {
   const runT0 = Date.now();
   const startTime = runT0;
   const downloadedSet = getDownloadedSet();
