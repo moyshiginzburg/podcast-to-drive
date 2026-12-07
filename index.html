@@ -12,9 +12,43 @@
   <meta property="og:description" content="כלי אוטומטי, חינמי ופשוט להורדת פרקי הפודקאסטים האהובים עליכם ישירות ל-Google Drive הפרטי שלכם. אוטומטי, ללא פרסומות ובפרטיות מלאה." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://moyshiginzburg.github.io/podcast-to-drive/" />
+  <meta property="og:locale" content="he_IL" />
+  <!-- Link preview image: deliberately small and square (256x256, under 300px wide) so WhatsApp and
+       Facebook show a compact text preview with a thumbnail at the side instead of a large banner.
+       The file lives in the moyshiginzburg.github.io repository to keep this repository free of extra files. -->
+  <meta property="og:image" content="https://moyshiginzburg.github.io/og/podcast-to-drive.png" />
+  <meta property="og:image:width" content="256" />
+  <meta property="og:image:height" content="256" />
+  <meta property="og:image:alt" content="סמל המערכת: מיקרופון ותיקייה" />
+  <link rel="canonical" href="https://moyshiginzburg.github.io/podcast-to-drive/" />
   <meta name="twitter:card" content="summary" />
+  <meta name="twitter:image" content="https://moyshiginzburg.github.io/og/podcast-to-drive.png" />
   <meta name="twitter:title" content="מנהל הפודקאסטים האישי שלכם ב-Google Drive" />
   <meta name="twitter:description" content="כלי אוטומטי, חינמי ופשוט להורדת פרקי הפודקאסטים האהובים עליכם ישירות ל-Google Drive הפרטי שלכם. אוטומטי, ללא פרסומות ובפרטיות מלאה." />
+  <!-- Structured data (schema.org JSON-LD): tells search engines this page describes a free,
+       Hebrew-language podcast manager that runs in Google Sheets. Not rendered on the page.
+       Keep softwareVersion in step with the "current version" date shown in the footer. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Podcast to Drive - מנהל הסכתים ל-Google Drive",
+    "alternateName": ["Podcast to Drive", "הסכת לדרייב"],
+    "description": "כלי חינמי בקוד פתוח שנרשם להסכתים ומוריד אוטומטית פרקים חדשים ל-Google Drive שלכם. פועל כולו מתוך חשבון הגוגל שלכם, בגיליון Google Sheets, ללא פרסומות וללא שרתים חיצוניים.",
+    "url": "https://moyshiginzburg.github.io/podcast-to-drive/",
+    "image": "https://moyshiginzburg.github.io/podcast-to-drive/assets/ui-main.png",
+    "screenshot": "https://moyshiginzburg.github.io/podcast-to-drive/assets/ui-main.png",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web (Google Sheets, Google Apps Script)",
+    "inLanguage": "he",
+    "softwareVersion": "2026-12-07",
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ILS" },
+    "author": { "@type": "Person", "name": "moyshiginzburg", "url": "https://github.com/moyshiginzburg" },
+    "sameAs": ["https://github.com/moyshiginzburg/podcast-to-drive"]
+  }
+  </script>
   <style>
     /* Base settings and color variables */
     :root {

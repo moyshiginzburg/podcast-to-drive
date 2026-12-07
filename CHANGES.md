@@ -1,3 +1,9 @@
+## 2026-12-07 – Search Engine and Link Preview Metadata
+
+- `index.html` now has a link preview image (`og:image` / `twitter:image`), `og:locale` `he_IL` and a canonical address. The image is a small square icon (256x256, `og/podcast-to-drive.png` in the `moyshiginzburg.github.io` repository): Meta documents that WhatsApp shows the large preview only for images at least 300px wide, so a smaller image gives a compact, mostly-text preview with a thumbnail at the side.
+- Added schema.org structured data (JSON-LD, type `SoftwareApplication`) to `index.html`: name, description, free, Hebrew, AGPL-3.0, version date, screenshot and repository. It is not displayed; it helps search engines understand the page. Its `softwareVersion` must be kept in step with the version date in the footer.
+- No new files in this repository: `robots.txt` and `sitemap.xml` for all the GitHub Pages sites live in the `moyshiginzburg.github.io` repository.
+
 ## 2026-12-07 – New Screenshots
 
 - Retook the screenshots of the management dialog, the spreadsheet menu and a Drive file, which still showed the dialog from before the 2026-10-13 rewrite: `ui-main.png` (now the podcast list with descriptions open and the "more options" menu open), `ui-episodes.png`, `drive-episodes.png` (now the Drive details panel with the episode description) and `8-install-menu.png`.
