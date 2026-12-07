@@ -22,8 +22,14 @@
 - **Privacy First:** Your data never leaves your Google account. No external servers, no tracking, no sign-ups.
 - **Automatic Background Downloads:** The system automatically checks for new episodes every 6 hours and manages a download queue asynchronously for continuous and stable operation.
 - **Large File Support:** Seamlessly handles large podcast episodes using the Drive Resumable Upload API, storing them as single, complete files while mitigating Apps Script memory limitations.
-- **Simple UI:** Manage subscriptions (via Apple Podcasts or Podcast Index search, RSS, or OPML) through a clean, Hebrew-localized Sidebar inside Google Sheets, with automatic OPML backups and custom sorting preferences.
+- **Simple UI:** Manage subscriptions (via search in Apple Podcasts and Podcast Index, RSS, or OPML) through a clean, Hebrew-localized Sidebar inside Google Sheets, with automatic OPML backups and custom sorting preferences.
 - **Detailed Logging:** Keeps a rich-text log of all downloaded episodes and their direct Drive links.
+
+### 🔍 Podcast Search Sources
+Every search queries three sources in parallel and shows each podcast (feed address) once:
+1. **Apple Podcasts (iTunes)** – called from Apps Script, no key needed.
+2. **Podcast Index, direct** – called from the browser, because Podcast Index rejects the generic User-Agent of Apps Script. Requires your own free API key (see `PodcastIndexKeys.gs`); skipped silently without one.
+3. **Podcast Index via [PinePods](https://pinepods.online/docs/API/search_api)** – the public `search.pinepods.online` service, called from Apps Script with no key. It gives Podcast Index results to users without a key. The service promises no availability, so it is an extra source only and is skipped silently when it fails.
 
 ---
 
@@ -121,8 +127,14 @@ This project is licensed under the [AGPL-3.0 License](LICENSE).
 - **פרטיות מעל הכל:** המידע שלכם נשאר רק אצלכם. המערכת פועלת מתוך חשבון הגוגל שלכם, ללא שרתים חיצוניים או הרשמות.
 - **הורדה אוטומטית ברקע:** המערכת בודקת באופן אוטומטי אם יש פרקים חדשים כל 6 שעות ומנהלת תור הורדות ברקע באופן רציף ויציב.
 - **תמיכה בקבצים גדולים:** טיפול חכם בפרקים ארוכים באמצעות העלאה מתמשכת (Resumable Upload), השומרת את הפרק כקובץ אחד שלם בדרייב מבלי לפצל אותו, תוך מניעת קריסות (שגיאות זיכרון).
-- **ממשק משתמש פשוט:** ניהול מנויים (דרך חיפוש באפל פודקאסט או פודקאסט אינדקס, הזנת כתובת RSS, או ייבוא OPML) דרך חלונית נקייה וידידותית בעברית מתוך Google Sheets, הכוללת גיבוי OPML אוטומטי ואפשרויות מיון.
+- **ממשק משתמש פשוט:** ניהול מנויים (דרך חיפוש באפל פודקאסט ובפודקאסט אינדקס, הזנת כתובת RSS, או ייבוא OPML) דרך חלונית נקייה וידידותית בעברית מתוך Google Sheets, הכוללת גיבוי OPML אוטומטי ואפשרויות מיון.
 - **יומן פעילות מפורט:** מעקב מלא אחר כל ההורדות בגיליון ה-`Log`, כולל קישורים ישירים ונוחים לקבצים בדרייב.
+
+### 🔍 מקורות החיפוש
+כל חיפוש פונה לשלושה מקורות במקביל, וכל הסכת מוצג פעם אחת בלבד:
+1. **אפל פודקאסט (iTunes)** – מתוך שרתי גוגל, ללא צורך במפתח.
+2. **פודקאסט אינדקס, ישירות** – מתוך הדפדפן, כי פודקאסט אינדקס דוחה את ה-User-Agent הגנרי של Apps Script. דורש מפתח חינמי משלכם (ראו `PodcastIndexKeys.gs`); בלי מפתח המקור הזה מדולג.
+3. **פודקאסט אינדקס דרך [PinePods](https://pinepods.online/docs/API/search_api)** – שירות ציבורי (`search.pinepods.online`) שנקרא מתוך שרתי גוגל וללא מפתח. כך גם מי שאין לו מפתח מקבל תוצאות מפודקאסט אינדקס. השירות לא מתחייב לזמינות, ולכן הוא רק מקור נוסף שמדולג בשקט אם אינו עונה.
 
 ## 🚀 איך זה עובד?
 

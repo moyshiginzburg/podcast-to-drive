@@ -1,3 +1,10 @@
+## 2026-12-07 – Podcast Index Search Through PinePods (Third Search Source)
+
+- **Feature:** Podcast search now also queries Podcast Index through the public PinePods search service (`search.pinepods.online/api/search?index=podcastindex`), from Apps Script. Podcast Index rejects the generic User-Agent that Apps Script sends and that cannot be changed, which is why the direct Podcast Index search runs in the browser and needs the user's own API key. PinePods calls Podcast Index with its own key, so every user – including users of the public template who have no key – now gets Podcast Index results.
+- **An addition, not a replacement:** The service promises no availability, so the direct iTunes search and the direct (browser) Podcast Index search are unchanged. The three run in parallel; PinePods results are shown last and every feed address appears once. A failed or slow PinePods request resolves to an empty list and never shows an error.
+- New server function `searchPodcastIndexViaPinepods`; `runSearch` in `Sidebar.html` adds it as a third promise; `logDualSearchResults` also logs the PinePods count and top titles.
+- Docs: README gained a "Podcast Search Sources" section (English and Hebrew); the header comment of `PodcastIndexKeys.gs` no longer says that without keys only iTunes is searched. Version date updated in `Code.gs`, `Sidebar.html` and `index.html`.
+
 ## 2026-11-08 – Single Download Worker at a Time
 
 - **Bug Fix:** `downloadWorker` deletes its own one-shot trigger when it starts, so while it ran nothing showed that a worker was active. A manual download from the sidebar (`downloadEpisode`) or the 6-hour scan (`podcastManager`) during that time scheduled a new worker, which could start after one minute while the first was still downloading the same queue head – two Drive upload sessions, a duplicate file and two runs writing the same queue cell.

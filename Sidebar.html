@@ -661,7 +661,7 @@
 
 <div id="footer">
   <a class="help-link" href="https://github.com/moyshiginzburg/podcast-to-drive#faq" target="_blank">נתקלתם בבעיה? פתרון בעיות נפוצות</a>
-  &nbsp;|&nbsp; Built by <a href="mailto:moyshiginzburg@gmail.com" style="text-decoration: none;">Moyshi</a> | גרסה 08.11.2026
+  &nbsp;|&nbsp; Built by <a href="mailto:moyshiginzburg@gmail.com" style="text-decoration: none;">Moyshi</a> | גרסה 07.12.2026
 </div>
 
 <!-- ══ RSS URL modal ═══════════════════════════════════════════ -->
@@ -1231,7 +1231,20 @@ function runSearch() {
       .getPodcastIndexAuthHeaders();
   });
 
-  Promise.allSettled([itunesPromise, piPromise]).then(results => {
+  // Promise 3: Podcast Index through the public PinePods search service (server-side).
+  // Works without the user's own Podcast Index key.
+  // The service promises no availability, so any failure resolves to an empty list.
+  const pinepodsPromise = new Promise(resolve => {
+    google.script.run
+      .withSuccessHandler(res => resolve(res && res.success ? (res.results || []) : []))
+      .withFailureHandler(err => {
+        console.warn("PinePods search failed silently:", err);
+        resolve([]);
+      })
+      .searchPodcastIndexViaPinepods(query);
+  });
+
+  Promise.allSettled([itunesPromise, piPromise, pinepodsPromise]).then(results => {
     let allResults = [];
     // A podcast is identified by its feed address. Each address is shown once, whichever source
     // it came from: Apple itself sometimes lists the same feed under two entries.
@@ -1262,6 +1275,11 @@ function runSearch() {
        console.error(`[Search] Podcast Index search failed for: "${query}"`, results[1].reason);
     }
 
+    // Process PinePods (always fulfilled – failures resolve to an empty list)
+    const pinepodsResults = results[2].status === 'fulfilled' ? results[2].value : [];
+    console.log(`[Search] PinePods returned ${pinepodsResults.length} results for: "${query}"`, pinepodsResults);
+    addUnique(pinepodsResults);
+
     console.log(`[Search] Combined results displayed to user: ${allResults.length}`, allResults);
 
     // Send telemetry to GAS execution logs
@@ -1271,6 +1289,8 @@ function runSearch() {
        piCount: results[1].status === 'fulfilled' ? results[1].value.length : 0,
        itunesTitles: results[0].status === 'fulfilled' ? results[0].value.map(r => r.trackName).slice(0, 10) : [],
        piTitles: results[1].status === 'fulfilled' ? results[1].value.map(r => r.trackName).slice(0, 10) : [],
+       pinepodsCount: pinepodsResults.length,
+       pinepodsTitles: pinepodsResults.map(r => r.trackName).slice(0, 10),
        combinedCount: allResults.length
     };
     google.script.run.logDualSearchResults(logData);

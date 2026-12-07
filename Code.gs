@@ -2,7 +2,7 @@
  * Podcast to Drive
  * Author: Moyshi
  * GitHub: https://github.com/moyshiginzburg/podcast-to-drive
- * Version: 2026-11-08
+ * Version: 2026-12-07
  * License: AGPL-3.0
  */
 
@@ -2222,19 +2222,64 @@ function searchPodcasts(query) {
   }
 }
 
-/** Logs the dual search results from the client side into the GAS execution logs */
+/**
+ * Podcast Index search through the public PinePods search service – runs server-side.
+ *
+ * Purpose: give every user Podcast Index results, including users without their own
+ * Podcast Index API key. Podcast Index itself rejects generic User-Agents, and Apps Script
+ * does not let us set one, so it cannot be called directly from here. The PinePods service
+ * (https://search.pinepods.online) calls Podcast Index with its own key and forwards the answer
+ * in the same shape as the Podcast Index API (`feeds[]` with `title`, `author`, `url`, `image`).
+ *
+ * Operation: one GET request; the feeds are mapped to the same result shape the sidebar uses for
+ * the other sources. This is an additional source only – the service promises no availability,
+ * so the sidebar keeps the direct iTunes and Podcast Index searches and silently skips this one
+ * when it fails.
+ */
+function searchPodcastIndexViaPinepods(query) {
+  try {
+    const url = `https://search.pinepods.online/api/search?index=podcastindex&query=${encodeURIComponent(query)}`;
+    const resp = UrlFetchApp.fetch(url, { followRedirects: true, muteHttpExceptions: true });
+    if (resp.getResponseCode() !== 200) {
+      console.warn(`[PinePods Search] HTTP ${resp.getResponseCode()} for query: "${query}"`);
+      return { success: false, error: `PinePods HTTP ${resp.getResponseCode()}` };
+    }
+    const data = JSON.parse(resp.getContentText());
+    const results = (data.feeds || [])
+      .filter(f => f.url)
+      .slice(0, 20)
+      .map(f => ({
+        trackName: f.title || '',
+        artistName: f.author || '',
+        artworkUrl: f.image || f.artwork || '',
+        feedUrl: f.url,
+        genre: ''
+      }));
+    return { success: true, results };
+  } catch (e) {
+    console.warn(`[PinePods Search] Failed for query: "${query}": ${e.message}`);
+    return { success: false, error: e.message };
+  }
+}
+
+/** Logs the multi-source search results from the client side into the GAS execution logs */
 function logDualSearchResults(logData) {
   console.log(`[Dual Search] Query: "${logData.query}"`);
   console.log(`[Dual Search] iTunes found: ${logData.itunesCount}`);
   if (logData.itunesTitles && logData.itunesTitles.length > 0) {
     console.log(`[Dual Search] iTunes Top Results: \n` + logData.itunesTitles.join('\n'));
   }
-  
+
   console.log(`[Dual Search] Podcast Index found: ${logData.piCount}`);
   if (logData.piTitles && logData.piTitles.length > 0) {
     console.log(`[Dual Search] Podcast Index Top Results: \n` + logData.piTitles.join('\n'));
   }
-  
+
+  console.log(`[Dual Search] PinePods (Podcast Index) found: ${logData.pinepodsCount}`);
+  if (logData.pinepodsTitles && logData.pinepodsTitles.length > 0) {
+    console.log(`[Dual Search] PinePods Top Results: \n` + logData.pinepodsTitles.join('\n'));
+  }
+
   console.log(`[Dual Search] Combined Unique Results shown to user: ${logData.combinedCount}`);
 }
 

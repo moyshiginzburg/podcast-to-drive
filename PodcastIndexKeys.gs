@@ -3,15 +3,18 @@
  *
  * What is this file for?
  * -----------------
- * The system performs a dual search – against Apple iTunes and Podcast Index.
+ * The system searches Apple iTunes, Podcast Index directly (this file), and Podcast Index
+ * through the PinePods search service.
  * To search against Podcast Index, an API key is required due to their security policies.
  * This file is intended for open-source users who downloaded the code from GitHub
  * and wish to enable the broader dual-search functionality.
  *
  * What happens if I don't add the keys (or delete this file)?
  * -----------------
- * The system will continue to work perfectly and seamlessly! It will simply fall back
- * to exclusively using the iTunes search engine, which covers the vast majority of podcasts.
+ * The system will continue to work perfectly and seamlessly! It still searches Apple iTunes,
+ * and still gets Podcast Index results through the public PinePods search service
+ * (search.pinepods.online), which is called from Apps Script and needs no key. Your own keys
+ * only add a direct Podcast Index search, which keeps working if that service is down.
  *
  * How to get a free API Key?
  * -----------------
