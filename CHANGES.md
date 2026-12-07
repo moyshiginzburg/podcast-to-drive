@@ -1,3 +1,9 @@
+## 2026-12-07 – New Screenshots
+
+- Retook the screenshots of the management dialog, the spreadsheet menu and a Drive file, which still showed the dialog from before the 2026-10-13 rewrite: `ui-main.png` (now the podcast list with descriptions open and the "more options" menu open), `ui-episodes.png`, `drive-episodes.png` (now the Drive details panel with the episode description) and `8-install-menu.png`.
+- Added two screenshots: `ui-search.png` (search results) and `ui-not-in-list.png` (episodes of a podcast that is not in the list).
+- README (English and Hebrew) and `index.html` show the four dialog screenshots in two rows of two, all at the same height. In `index.html` they sit in a two-column grid (one column on phones), and the two Drive screenshots get the same height at any width.
+
 ## 2026-12-07 – Podcast Index Search Through PinePods (Third Search Source)
 
 - **Feature:** Podcast search now also queries Podcast Index through the public PinePods search service (`search.pinepods.online/api/search?index=podcastindex`), from Apps Script. Podcast Index rejects the generic User-Agent that Apps Script sends and that cannot be changed, which is why the direct Podcast Index search runs in the browser and needs the user's own API key. PinePods calls Podcast Index with its own key, so every user – including users of the public template who have no key – now gets Podcast Index results.

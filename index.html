@@ -224,7 +224,15 @@
     }
 
     /* Responsive adjustments */
+    .shots { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .shots img { border-radius: 6px; border: 1px solid var(--border); display: block; }
+    .shots-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .shots-grid img { width: calc(50% - 5px); height: auto; }
+    .shots-row { display: flex; gap: 10px; align-items: flex-start; }
+    .shots-row img { width: 100%; min-width: 0; height: auto; }
+
     @media (max-width: 600px) {
+      .shots-grid img { width: 100%; }
       .container { padding: 0 16px; margin: 20px auto; }
       .header h1 { font-size: 2rem; }
       .card { padding: 24px 16px; }
@@ -259,12 +267,18 @@
 
       <details style="margin-top: 16px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
         <summary style="font-weight: bold; color: #1a73e8; outline: none;">צילומי מסך מתוך המערכת</summary>
-        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 15px;">
-          <img src="assets/ui-main.png" alt="מסך ראשי" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border); margin: 0 auto;">
-          <img src="assets/ui-episodes.png" alt="רשימת פרקים" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border); margin: 0 auto;">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-            <img src="assets/drive-folders.png" alt="תיקיות בדרייב" style="width: 100%; border-radius: 6px; border: 1px solid var(--border);">
-            <img src="assets/drive-episodes.png" alt="פרקים בדרייב" style="width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+        <div class="shots">
+          <!-- The four dialog screenshots share one size (768x677), so a two-column grid keeps them identical. -->
+          <div class="shots-grid">
+            <img src="assets/ui-main.png" alt="רשימת ההסכתים ותפריט האפשרויות">
+            <img src="assets/ui-search.png" alt="תוצאות חיפוש">
+            <img src="assets/ui-episodes.png" alt="רשימת פרקים">
+            <img src="assets/ui-not-in-list.png" alt="פרקים של הסכת שלא ברשימה">
+          </div>
+          <!-- The two Drive screenshots differ in shape; flex-grow set to each image's aspect ratio gives both the same height at any width. -->
+          <div class="shots-row">
+            <img src="assets/drive-folders.png" alt="תיקיות בדרייב" style="flex: 1.0955;">
+            <img src="assets/drive-episodes.png" alt="תיאור הפרק שנשמר בקובץ בדרייב" style="flex: 0.5798;">
           </div>
         </div>
       </details>
