@@ -3,3 +3,5 @@
 # It is not needed in Google Apps Script and should be excluded from clasp.
 index.html
 PodcastIndexKeys.gs
+temp_cache/**
+local_data/**

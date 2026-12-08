@@ -8,14 +8,14 @@
 **Podcast to Drive** is a smart, private, and ad-free podcast manager built entirely on Google Apps Script. It allows you to subscribe to your favorite podcasts and automatically downloads new episodes directly to your personal Google Drive, organizing them neatly so you can listen anywhere without relying on third-party apps.
 
 <div align="center">
-  <img src="assets/ui-main.png" alt="Podcast list and the more options menu" height="300">
-  <img src="assets/ui-search.png" alt="Search results" height="300">
+  <img src="assets/ui-main-en.png" alt="Podcast list and the more options menu" height="300">
+  <img src="assets/ui-search-en.png" alt="Search results" height="300">
   <br><br>
-  <img src="assets/ui-episodes.png" alt="Episode list" height="300">
-  <img src="assets/ui-not-in-list.png" alt="Episodes of a podcast not in the list" height="300">
+  <img src="assets/ui-episodes-en.png" alt="Episode list" height="300">
+  <img src="assets/ui-not-in-list-en.png" alt="Episodes of a podcast not in the list" height="300">
   <br><br>
-  <img src="assets/drive-folders.png" alt="Google Drive folders" height="300">
-  <img src="assets/drive-episodes.png" alt="Episode description saved on the Drive file" height="300">
+  <img src="assets/drive-folders-en.png" alt="Google Drive folders" height="300">
+  <img src="assets/drive-episodes-en.png" alt="Episode description saved on the Drive file" height="300">
 </div>
 
 ---
@@ -65,8 +65,8 @@ Tab names are given here in English, with the Hebrew name in brackets.
 
 ### Option 1: 1-Click Installation (Recommended for Users)
 The easiest way to get started is by copying the pre-configured template:
-1. Go to the **[1-Click Installation Page](https://moyshiginzburg.github.io/podcast-to-drive/)** (Hebrew).
-2. Click the **"צור עותק של המערכת"** button to clone the Google Sheet to your Drive.
+1. Go to the **[1-Click Installation Page](https://moyshiginzburg.github.io/podcast-to-drive/?lang=en)** (English and Hebrew).
+2. Click the **"Make a copy of the spreadsheet"** button to copy the Google Sheet (named "מנהל הסכתים / Podcast Manager") to your Drive.
 3. Open the copied Sheet, go to the **"התחלה / Start"** tab, and click the green **"Start in English"** button to choose English and authorize the script.
 4. Once authorized, a new menu **`🎙 Podcasts`** will appear at the top. Click it to open the manager!
 

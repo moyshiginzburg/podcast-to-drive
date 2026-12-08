@@ -3043,5 +3043,10 @@ function createStartSheet() {
   sheet.getRange('D4').setValue('You only need to do this once.');
   sheet.getRange('B4:D4').setFontSize(11).setFontColor('#5f6368').setHorizontalAlignment('center');
 
+  // The sheet itself is left-to-right, so the Hebrew cells need an explicit right-to-left text
+  // direction; without it a Hebrew line that contains an English word ("Continue") is jumbled.
+  sheet.getRange('B2:B4').setTextDirection(SpreadsheetApp.TextDirection.RIGHT_TO_LEFT);
+  sheet.getRange('D2:D4').setTextDirection(SpreadsheetApp.TextDirection.LEFT_TO_RIGHT);
+
   sheet.setTabColor('#34A853');
 }

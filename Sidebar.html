@@ -312,6 +312,11 @@
     margin-bottom: 0;
     flex: 1;
   }
+  /* Texts that come from the podcast feed may be in either language. Names and titles are
+     wrapped in <bdi>, which orders their characters by their own first letter (so "NPR+" stays
+     "NPR+" inside the Hebrew dialog) without moving them. Long
+     descriptions are laid out per paragraph in their own language's direction. */
+  .episode-desc, .pod-desc-content { unicode-bidi: plaintext; }
   .episode-date {
     font-size: 12px;
     color: #5f6368;
@@ -639,7 +644,7 @@
   <div id="screen-episodes" class="screen">
     <div class="back-bar">
       <button class="back-btn" id="btn-back-episodes"></button>
-      <span class="screen-title" id="episodes-podcast-title"></span>
+      <span class="screen-title"><bdi id="episodes-podcast-title"></bdi></span>
     </div>
     <div class="sub-bar" id="episodes-sub-bar"></div>
     <div id="episodes-list"></div>
@@ -868,7 +873,7 @@ function renderPodcastList() {
         ${pod.imageUrl
           ? `<img class="podcast-thumb" src="${escHtml(pod.imageUrl)}" alt="" onerror="this.parentNode.replaceChild(makePlaceholder(), this)">`
           : `<div class="podcast-thumb-placeholder">🎙</div>`}
-        <span class="podcast-name">${escHtml(pod.title)}</span>
+        <span class="podcast-name"><bdi>${escHtml(pod.title)}</bdi></span>
       </div>
       <div class="pod-desc-container">
         <div class="pod-desc-content"><span class="spinner"></span> ${t('desc.loading')}</div>
@@ -1109,7 +1114,7 @@ function renderEpisodes(episodes) {
     item.innerHTML = `
       <div class="episode-header">
         <div class="episode-title-row">
-          <div class="episode-title">${escHtml(ep.title)}</div>
+          <div class="episode-title"><bdi>${escHtml(ep.title)}</bdi></div>
           ${dateStr ? `<div class="episode-date">${escHtml(dateStr)}</div>` : ''}
         </div>
         ${hasDesc ? `<div class="episode-desc" id="desc-${idx}"></div>` : ''}
@@ -1361,8 +1366,8 @@ function renderSearchResults(results) {
             ? `<img class="result-thumb" src="${escHtml(r.artworkUrl)}" alt="" onerror="this.replaceWith(makePlaceholder())">`
             : `<div class="podcast-thumb-placeholder">🎙</div>`}
           <div class="result-info">
-            <div class="result-name">${escHtml(r.trackName)}</div>
-            <div class="result-artist">${escHtml(r.artistName)}</div>
+            <div class="result-name"><bdi>${escHtml(r.trackName)}</bdi></div>
+            <div class="result-artist"><bdi>${escHtml(r.artistName)}</bdi></div>
           </div>
         </div>
         <button class="subscribe-btn"></button>
