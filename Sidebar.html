@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="he">
+<html dir="<?= lang === 'he' ? 'rtl' : 'ltr' ?>" lang="<?= lang ?>">
 <head>
 <meta charset="UTF-8">
 <base target="_top">
@@ -58,7 +58,7 @@
     display: none;
     position: absolute;
     top: calc(100% + 4px);
-    left: 0;
+    inset-inline-end: 0;
     min-width: 220px;
     background: #fff;
     border: 1px solid #dadce0;
@@ -76,7 +76,7 @@
     padding: 9px 14px;
     font-size: 14px;
     color: #202124;
-    text-align: right;
+    text-align: start;
     cursor: pointer;
   }
   .menu-item:hover { background: #e8f0fe; }
@@ -312,6 +312,11 @@
     margin-bottom: 0;
     flex: 1;
   }
+  /* Texts that come from the podcast feed may be in either language. Names and titles are
+     wrapped in <bdi>, which orders their characters by their own first letter (so "NPR+" stays
+     "NPR+" inside the Hebrew dialog) without moving them. Long
+     descriptions are laid out per paragraph in their own language's direction. */
+  .episode-desc, .pod-desc-content { unicode-bidi: plaintext; }
   .episode-date {
     font-size: 12px;
     color: #5f6368;
@@ -554,7 +559,7 @@
   .notice.error   { background: #fce8e6; color: #b3261e; }
   .notice.info    { background: #e8f0fe; color: #1558b0; }
   .notice a { color: inherit; text-decoration: underline; }
-  .error-detail { font-size: 11px; margin-top: 3px; opacity: 0.85; word-break: break-word; text-align: right; }
+  .error-detail { font-size: 11px; margin-top: 3px; opacity: 0.85; word-break: break-word; text-align: start; }
 
   /* Error shown in place of a list that failed to load, with a retry button */
   .load-error { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
@@ -602,24 +607,24 @@
 
 <!-- ══ Header ══════════════════════════════════════════════ -->
 <div id="header">
-  <span id="header-title">🎙 הסכתים</span>
-  <a class="hdr-btn" id="btn-open-drive" target="_blank" hidden>📁 פתיחת התיקייה בדרייב</a>
+  <span id="header-title" data-i18n="header.title"></span>
+  <a class="hdr-btn" id="btn-open-drive" target="_blank" hidden data-i18n="header.openDrive"></a>
   <div id="more-wrap">
-    <button class="hdr-btn" id="btn-more" aria-haspopup="true" aria-expanded="false">עוד אפשרויות ▾</button>
+    <button class="hdr-btn" id="btn-more" aria-haspopup="true" aria-expanded="false" data-i18n="header.more"></button>
     <div id="more-menu">
-      <button class="menu-item" id="btn-add-rss">הוספה לפי כתובת (RSS)</button>
-      <button class="menu-item" id="btn-import-opml">שחזור הרשימה מגיבוי</button>
-      <button class="menu-item" id="btn-export-opml">גיבוי הרשימה עכשיו</button>
+      <button class="menu-item" id="btn-add-rss" data-i18n="menu.addRss"></button>
+      <button class="menu-item" id="btn-import-opml" data-i18n="menu.import"></button>
+      <button class="menu-item" id="btn-export-opml" data-i18n="menu.export"></button>
     </div>
   </div>
 </div>
 
 <!-- ══ Search bar ═══════════════════════════════════════════ -->
 <div id="search-bar">
-  <input type="text" id="search-input" placeholder="חיפוש הסכת">
-  <button class="search-go-btn" id="btn-search-go">חפש</button>
+  <input type="text" id="search-input" data-i18n-placeholder="search.placeholder">
+  <button class="search-go-btn" id="btn-search-go" data-i18n="search.go"></button>
 </div>
-<div id="status-strip">הורדה אוטומטית אחרונה: טרם בוצעה</div>
+<div id="status-strip" data-i18n="lastRun.never"></div>
 
 <!-- ══ Main content ═════════════════════════════════════════ -->
 <div id="content">
@@ -628,8 +633,8 @@
   <div id="screen-podcasts" class="screen active">
     <div class="sort-row" id="sort-row" hidden>
       <select id="podcast-sort-select">
-        <option value="default">מיין לפי סדר הוספה</option>
-        <option value="name">מיין לפי שם (א-ת)</option>
+        <option value="default" data-i18n="sort.default"></option>
+        <option value="name" data-i18n="sort.name"></option>
       </select>
     </div>
     <div id="podcasts-list"></div>
@@ -638,8 +643,8 @@
   <!-- Screen: Episode list -->
   <div id="screen-episodes" class="screen">
     <div class="back-bar">
-      <button class="back-btn" id="btn-back-episodes">→ חזרה</button>
-      <span class="screen-title" id="episodes-podcast-title"></span>
+      <button class="back-btn" id="btn-back-episodes"></button>
+      <span class="screen-title"><bdi id="episodes-podcast-title"></bdi></span>
     </div>
     <div class="sub-bar" id="episodes-sub-bar"></div>
     <div id="episodes-list"></div>
@@ -648,8 +653,8 @@
   <!-- Screen: Search results -->
   <div id="screen-search" class="screen">
     <div class="back-bar">
-      <button class="back-btn" id="btn-back-search">→ חזרה</button>
-      <span class="screen-title">תוצאות חיפוש</span>
+      <button class="back-btn" id="btn-back-search" data-i18n="back.toList"></button>
+      <span class="screen-title" data-i18n="search.title"></span>
     </div>
     <div id="search-results-list"></div>
   </div>
@@ -660,20 +665,24 @@
 <div id="global-banner"></div>
 
 <div id="footer">
-  <a class="help-link" href="https://github.com/moyshiginzburg/podcast-to-drive#faq" target="_blank">נתקלתם בבעיה? פתרון בעיות נפוצות</a>
-  &nbsp;|&nbsp; Built by <a href="mailto:moyshiginzburg@gmail.com" style="text-decoration: none;">Moyshi</a> | גרסה 07.12.2026
+  <!-- The help addresses live here, not in the script: the script that reaches the browser has its
+       comments stripped, and a "//" inside a script string was once cut off as a comment. -->
+  <a class="help-link" id="help-link" target="_blank" data-i18n="footer.help"
+     data-href-he="https://github.com/moyshiginzburg/podcast-to-drive#faq"
+     data-href-en="https://github.com/moyshiginzburg/podcast-to-drive#faq-en"></a>
+  &nbsp;|&nbsp; Built by <a href="mailto:moyshiginzburg@gmail.com" style="text-decoration: none;">Moyshi</a> | <span data-i18n="footer.version"></span>
 </div>
 
 <!-- ══ RSS URL modal ═══════════════════════════════════════════ -->
 <div id="rss-modal">
   <div class="modal-box">
-    <div class="modal-title">הוספת הסכת לפי כתובת</div>
-    <p class="modal-hint">הדביקו כאן את כתובת ההסכת (RSS):</p>
+    <div class="modal-title" data-i18n="rss.title"></div>
+    <p class="modal-hint" data-i18n="rss.hint"></p>
     <input type="text" class="modal-text-input" id="rss-url-input" dir="ltr" placeholder="https://example.com/podcast.xml">
     <div class="notice error modal-error" id="rss-error"></div>
     <div class="modal-actions">
-      <button class="modal-cancel" id="rss-cancel">ביטול</button>
-      <button class="modal-confirm" id="rss-confirm">הוסף</button>
+      <button class="modal-cancel" id="rss-cancel" data-i18n="common.cancel"></button>
+      <button class="modal-confirm" id="rss-confirm" data-i18n="common.add"></button>
     </div>
   </div>
 </div>
@@ -681,23 +690,23 @@
 <!-- ══ OPML import modal ════════════════════════════════════ -->
 <div id="opml-modal">
   <div class="modal-box">
-    <div class="modal-title">שחזור רשימת ההסכתים מגיבוי</div>
+    <div class="modal-title" data-i18n="opml.title"></div>
 
     <div class="modal-drive-section">
-       <div id="opml-drive-status"><span class="spinner"></span> בודק אם יש גיבוי בדרייב...</div>
+       <div id="opml-drive-status"><span class="spinner"></span> <span data-i18n="opml.checking"></span></div>
        <div id="opml-drive-result" style="display:none;">
           <p id="opml-drive-info" style="margin-bottom:8px;"></p>
-          <button id="btn-import-drive" class="modal-confirm">שחזר מהגיבוי הזה</button>
+          <button id="btn-import-drive" class="modal-confirm" data-i18n="opml.restoreThis"></button>
        </div>
     </div>
 
-    <p class="modal-hint">או בחרו קובץ גיבוי מהמחשב (קובץ OPML, גם מאפליקציה אחרת):</p>
+    <p class="modal-hint" data-i18n="opml.fileHint"></p>
     <input type="file" id="opml-file-input" class="modal-file-input" accept=".opml,.xml">
     <div class="notice error modal-error" id="opml-error"></div>
 
     <div class="modal-actions">
-      <button class="modal-cancel" id="opml-cancel">ביטול</button>
-      <button class="modal-confirm" id="opml-confirm">שחזר מהקובץ</button>
+      <button class="modal-cancel" id="opml-cancel" data-i18n="common.cancel"></button>
+      <button class="modal-confirm" id="opml-confirm" data-i18n="opml.restoreFile"></button>
     </div>
   </div>
 </div>
@@ -713,8 +722,45 @@
  *   Code.gs through `google.script.run` and reports the outcome inside the dialog itself: in the
  *   message bar above the footer (`showBanner`), inside the open modal (`showModalError`), or in
  *   place of a list that failed to load (`renderLoadError`). Browser popups (`alert`/`confirm`)
- *   are never used. Server error text is turned into user-facing Hebrew by `friendlyError`.
+ *   are never used. Server error text is turned into a user-facing sentence by `friendlyError`.
+ *   The dialog speaks Hebrew or English: the server fills in `LANG` and `STRINGS` (the texts of
+ *   that language, from Languages.gs) when it builds the page (`showSidebar` uses an HTML
+ *   template). The code holds only keys: every text comes from `STRINGS` through `t()`, and
+ *   fixed texts in the HTML carry a `data-i18n` attribute that `applyStaticTexts` fills in.
  */
+
+// ══════════════════════════════════════════════════════════════
+// LANGUAGE
+// ══════════════════════════════════════════════════════════════
+const LANG = <?!= JSON.stringify(lang) ?>;
+
+// All texts of the dialog's language, from the one dictionary in Languages.gs (`dialogStrings_`),
+// filled in by the server when it builds this page.
+const STRINGS = <?!= strings ?>;
+
+/**
+ * Returns the text for `key` in the dialog's language, with `{name}` placeholders filled from
+ * `params`. Values are inserted as given: callers escape them with `escHtml` where the result is
+ * used as HTML.
+ */
+function t(key, params) {
+  let text = Object.prototype.hasOwnProperty.call(STRINGS, key) ? STRINGS[key] : key;
+  if (params) {
+    text = text.replace(/\{(\w+)\}/g, (m, name) =>
+      Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : m);
+  }
+  return text;
+}
+
+// Fills the fixed texts of the page: `data-i18n` (text) and `data-i18n-placeholder`.
+function applyStaticTexts() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  const helpLink = document.getElementById('help-link');
+  helpLink.href = helpLink.dataset['href' + (LANG === 'he' ? 'He' : 'En')];
+}
 
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -785,7 +831,7 @@ function requestRemove(pod, onSuccess, onFailure) {
 function loadPodcastList() {
   showScreen('screen-podcasts');
   const container = document.getElementById('podcasts-list');
-  container.innerHTML = `<div class="empty-msg" style="grid-column:1 / -1;"><span class="spinner"></span><br>טוען...</div>`;
+  container.innerHTML = `<div class="empty-msg" style="grid-column:1 / -1;"><span class="spinner"></span><br>${t('common.loading')}</div>`;
 
   google.script.run
     .withSuccessHandler(result => {
@@ -808,11 +854,7 @@ function renderPodcastList() {
   // Sorting is only offered when there is something to sort
   document.getElementById('sort-row').hidden = subscriptions.length < 2;
   if (subscriptions.length === 0) {
-    container.innerHTML = `<div class="empty-msg" style="grid-column:1 / -1;">
-      עדיין לא הוספתם הסכתים.<br>
-      כתבו שם של הסכת בשורת החיפוש למעלה ולחצו "הוסף".<br>
-      פרקים חדשים יירדו אוטומטית לדרייב שלכם.
-    </div>`;
+    container.innerHTML = `<div class="empty-msg" style="grid-column:1 / -1;">${t('podcasts.empty')}</div>`;
     return;
   }
 
@@ -820,46 +862,46 @@ function renderPodcastList() {
 
   let listToRender = [...subscriptions];
   if (podcastSortMode === 'name') {
-    listToRender.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'he'));
+    listToRender.sort((a, b) => (a.title || '').localeCompare(b.title || '', LANG));
   }
 
   listToRender.forEach(pod => {
     const item = document.createElement('div');
     item.className = 'podcast-item';
     item.innerHTML = `
-      <div class="podcast-main-row" title="הצגת הפרקים">
+      <div class="podcast-main-row" title="${t('pod.showEpisodes')}">
         ${pod.imageUrl
           ? `<img class="podcast-thumb" src="${escHtml(pod.imageUrl)}" alt="" onerror="this.parentNode.replaceChild(makePlaceholder(), this)">`
           : `<div class="podcast-thumb-placeholder">🎙</div>`}
-        <span class="podcast-name">${escHtml(pod.title)}</span>
+        <span class="podcast-name"><bdi>${escHtml(pod.title)}</bdi></span>
       </div>
       <div class="pod-desc-container">
-        <div class="pod-desc-content"><span class="spinner"></span> טוען תיאור...</div>
+        <div class="pod-desc-content"><span class="spinner"></span> ${t('desc.loading')}</div>
       </div>
       <div class="pod-desc-footer">
-        <button class="desc-toggle pod-desc-btn">הצג תיאור ◂</button>
-        <button class="remove-btn">הסר</button>
+        <button class="desc-toggle pod-desc-btn">${t('desc.show')}</button>
+        <button class="remove-btn">${t('common.remove')}</button>
       </div>
       <div class="remove-confirm">
-        <span class="remove-confirm-text">להסיר את ההסכת מהרשימה? הפרקים שכבר ירדו יישארו בדרייב.</span>
-        <button class="remove-yes">הסר</button>
-        <button class="remove-no">ביטול</button>
+        <span class="remove-confirm-text">${t('pod.removeConfirm')}</span>
+        <button class="remove-yes">${t('common.remove')}</button>
+        <button class="remove-no">${t('common.cancel')}</button>
       </div>
     `;
 
     // Click on the podcast → load its episodes
     item.querySelector('.podcast-main-row').addEventListener('click', () => openEpisodeList(pod, 'screen-podcasts'));
 
-    // Remove: first click asks inside the card, second click ("הסר" in the red row) removes
+    // Remove: first click asks inside the card, second click ("remove" in the red row) removes
     const confirmBtn = item.querySelector('.remove-yes');
     item.querySelector('.remove-btn').addEventListener('click', () => item.classList.add('confirming'));
     item.querySelector('.remove-no').addEventListener('click', () => item.classList.remove('confirming'));
     confirmBtn.addEventListener('click', () => {
       confirmBtn.disabled = true;
-      confirmBtn.textContent = 'מסיר...';
+      confirmBtn.textContent = t('common.removing');
       requestRemove(pod, loadPodcastList, err => {
         confirmBtn.disabled = false;
-        confirmBtn.textContent = 'הסר';
+        confirmBtn.textContent = t('common.remove');
         item.classList.remove('confirming');
         showBanner(friendlyError(err), 'error');
       });
@@ -881,14 +923,14 @@ function togglePodcastDesc(btn, url) {
   const content = container.querySelector('.pod-desc-content');
 
   const isOpen = container.classList.toggle('visible');
-  btn.textContent = isOpen ? 'הסתר תיאור ▾' : 'הצג תיאור ◂';
+  btn.textContent = isOpen ? t('desc.hide') : t('desc.show');
 
   if (isOpen && !fetchedPodcasts[url]) {
     fetchedPodcasts[url] = true;
     const showDescError = () => {
       // Allow another attempt the next time the description is opened
       fetchedPodcasts[url] = false;
-      content.innerHTML = `<span style="color:#b3261e">לא הצלחנו לטעון את התיאור כרגע.</span>`;
+      content.innerHTML = `<span style="color:#b3261e">${t('desc.failed')}</span>`;
     };
     google.script.run
       .withSuccessHandler(res => {
@@ -902,11 +944,11 @@ function togglePodcastDesc(btn, url) {
         }
         const siteLink = makeSafeLink(res.link);
         if (siteLink) {
-          siteLink.textContent = '🔗 לאתר ההסכת';
+          siteLink.textContent = t('desc.siteLink');
           siteLink.className = 'pod-site-link';
           content.appendChild(siteLink);
         }
-        if (!content.textContent.trim()) content.textContent = 'אין תיאור זמין.';
+        if (!content.textContent.trim()) content.textContent = t('desc.none');
       })
       .withFailureHandler(showDescError)
       .fetchPodcastInfo(url);
@@ -932,7 +974,7 @@ function openEpisodeList(pod, originScreen) {
   currentPodcast = pod;
   document.getElementById('episodes-podcast-title').textContent = pod.title;
   document.getElementById('btn-back-episodes').textContent =
-    originScreen === 'screen-search' ? '→ חזרה לתוצאות החיפוש' : '→ חזרה לרשימת ההסכתים';
+    originScreen === 'screen-search' ? t('back.toSearch') : t('back.toList');
   renderSubscriptionBar();
   showScreen('screen-episodes');
   content.scrollTop = 0;
@@ -941,7 +983,7 @@ function openEpisodeList(pod, originScreen) {
 
 function loadEpisodes(pod) {
   const container = document.getElementById('episodes-list');
-  container.innerHTML = `<div class="empty-msg"><span class="spinner"></span><br>טוען פרקים...</div>`;
+  container.innerHTML = `<div class="empty-msg"><span class="spinner"></span><br>${t('episodes.loading')}</div>`;
 
   const retry = () => loadEpisodes(pod);
   google.script.run
@@ -988,13 +1030,13 @@ function renderSubscriptionBar() {
   if (!isSubscribed(pod.url)) {
     bar.className = 'sub-bar not-subscribed';
     bar.innerHTML = `
-      <span class="sub-bar-text">ההסכת הזה לא ברשימה שלכם. אפשר להוריד ממנו פרקים בודדים, או להוסיף אותו לרשימה${autoDownloadEnabled ? ' כדי שפרקים חדשים יירדו אוטומטית' : ''}.</span>
-      <button class="subscribe-btn">הוסף את ההסכת לרשימה</button>
+      <span class="sub-bar-text">${t(autoDownloadEnabled ? 'sub.notInListAuto' : 'sub.notInList')}</span>
+      <button class="subscribe-btn">${t('sub.addBtn')}</button>
     `;
     const addBtn = bar.querySelector('.subscribe-btn');
     addBtn.addEventListener('click', () => {
       addBtn.disabled = true;
-      addBtn.textContent = 'רגע...';
+      addBtn.textContent = t('common.wait');
       requestAdd(pod, () => {
         redrawIfStillHere();
         showBanner(buildAddedMessage(true), 'success', false);
@@ -1008,24 +1050,24 @@ function renderSubscriptionBar() {
 
   bar.className = 'sub-bar subscribed';
   bar.innerHTML = `
-    <span class="sub-bar-text">✓ ההסכת הזה ברשימה שלכם${autoDownloadEnabled ? ', ופרקים חדשים שלו יורדים אוטומטית' : ''}.</span>
-    <button class="remove-btn">הסר את ההסכת מהרשימה</button>
+    <span class="sub-bar-text">${t(autoDownloadEnabled ? 'sub.inListAuto' : 'sub.inList')}</span>
+    <button class="remove-btn">${t('sub.removeBtn')}</button>
   `;
   bar.querySelector('.remove-btn').addEventListener('click', () => {
     bar.className = 'sub-bar confirming';
     bar.innerHTML = `
-      <span class="sub-bar-text">להסיר את ההסכת כולו מהרשימה? הפרקים שכבר ירדו יישארו בדרייב.</span>
-      <button class="remove-yes">הסר את ההסכת</button>
-      <button class="remove-no">ביטול</button>
+      <span class="sub-bar-text">${t('sub.removeConfirm')}</span>
+      <button class="remove-yes">${t('sub.removeYes')}</button>
+      <button class="remove-no">${t('common.cancel')}</button>
     `;
     bar.querySelector('.remove-no').addEventListener('click', redrawIfStillHere);
     const confirmBtn = bar.querySelector('.remove-yes');
     confirmBtn.addEventListener('click', () => {
       confirmBtn.disabled = true;
-      confirmBtn.textContent = 'מסיר...';
+      confirmBtn.textContent = t('common.removing');
       requestRemove(pod, () => {
         redrawIfStillHere();
-        showBanner('ההסכת הוסר מהרשימה. הפרקים שכבר ירדו נשארו בדרייב.', 'success');
+        showBanner(escHtml(t('sub.removed')), 'success');
       }, raw => {
         redrawIfStillHere();
         showBanner(friendlyError(raw), 'error');
@@ -1046,7 +1088,7 @@ function renderSubscriptionBar() {
 function renderEpisodes(episodes) {
   const container = document.getElementById('episodes-list');
   if (episodes.length === 0) {
-    container.innerHTML = `<div class="empty-msg">לא נמצאו פרקים בהסכת הזה.</div>`;
+    container.innerHTML = `<div class="empty-msg">${t('episodes.none')}</div>`;
     return;
   }
 
@@ -1061,24 +1103,24 @@ function renderEpisodes(episodes) {
     const isQueued = !!ep.queued;
     const wasDownloaded = !!ep.downloaded && !isQueued;
 
-    let downloadBtnHtml = `<button class="download-btn">הורד לדרייב</button>`;
+    let downloadBtnHtml = `<button class="download-btn">${t('ep.download')}</button>`;
     if (isQueued) {
-      downloadBtnHtml = `<button class="download-btn success" disabled>✓ יורד ברקע</button>`;
+      downloadBtnHtml = `<button class="download-btn success" disabled>${t('ep.downloading')}</button>`;
     } else if (wasDownloaded) {
-      downloadBtnHtml = `<span class="episode-status">✓ ירד בעבר</span>
-          <button class="download-btn secondary">הורד שוב</button>`;
+      downloadBtnHtml = `<span class="episode-status">${t('ep.downloadedBefore')}</span>
+          <button class="download-btn secondary">${t('ep.downloadAgain')}</button>`;
     }
 
     item.innerHTML = `
       <div class="episode-header">
         <div class="episode-title-row">
-          <div class="episode-title">${escHtml(ep.title)}</div>
+          <div class="episode-title"><bdi>${escHtml(ep.title)}</bdi></div>
           ${dateStr ? `<div class="episode-date">${escHtml(dateStr)}</div>` : ''}
         </div>
         ${hasDesc ? `<div class="episode-desc" id="desc-${idx}"></div>` : ''}
       </div>
       <div class="episode-footer">
-        ${hasDesc ? `<button class="desc-toggle" data-idx="${idx}">הצג תיאור ◂</button>` : ''}
+        ${hasDesc ? `<button class="desc-toggle" data-idx="${idx}">${t('desc.show')}</button>` : ''}
         <div class="episode-actions">${downloadBtnHtml}</div>
       </div>
     `;
@@ -1094,7 +1136,7 @@ function renderEpisodes(episodes) {
           descEl.dataset.filled = 'yes';
         }
         const open = descEl.classList.toggle('visible');
-        this.textContent = open ? 'הסתר תיאור ▾' : 'הצג תיאור ◂';
+        this.textContent = open ? t('desc.hide') : t('desc.show');
       });
     }
 
@@ -1117,7 +1159,7 @@ function renderEpisodes(episodes) {
  */
 function triggerDownload(btn, ep) {
   const statusLabel = btn.parentNode.querySelector('.episode-status');
-  btn.textContent = 'רגע...';
+  btn.textContent = t('common.wait');
   btn.disabled = true;
   btn.classList.remove('success', 'error');
 
@@ -1132,7 +1174,7 @@ function triggerDownload(btn, ep) {
     btn.classList.remove('secondary', 'success');
     btn.classList.add('error');
     btn.disabled = false;
-    btn.textContent = 'נסו שוב';
+    btn.textContent = t('common.tryAgain');
     showBanner(friendlyError(raw), 'error');
   };
 
@@ -1142,28 +1184,28 @@ function triggerDownload(btn, ep) {
     date:         ep.date,
     // The server turns this into the plain text it stores on the file in Drive
     descriptionHtml: ep.descriptionHtml || '',
-    podcastTitle: currentPodcast ? currentPodcast.title : 'כללי'
+    podcastTitle: currentPodcast ? currentPodcast.title : t('ep.defaultPodcast')
   };
 
   google.script.run
     .withSuccessHandler(result => {
       if (result.queued) {
         // Episode was enqueued – the worker handles the actual download in the background.
-        markDone('✓ יורד ברקע');
+        markDone(t('ep.downloading'));
         showBanner(
           result.alreadyQueued
-            ? 'הפרק הזה כבר יורד ברקע. הוא יופיע בתיקייה בדרייב בעוד כמה דקות.'
-            : 'הפרק יורד ברקע ויופיע בתיקייה בדרייב בעוד כמה דקות. אפשר לסגור את החלון.',
+            ? escHtml(t('ep.alreadyQueued'))
+            : escHtml(t('ep.queued')),
           'success',
           false
         );
       } else if (result.alreadyDownloaded) {
         // The server checked Drive and the file is still there
-        markDone('✓ כבר בדרייב');
-        showBanner('הפרק הזה כבר נמצא בתיקייה בדרייב.', 'success', false);
+        markDone(t('ep.alreadyInDrive'));
+        showBanner(escHtml(t('ep.alreadyInDriveMsg')), 'success', false);
       } else if (result.success) {
         // Legacy direct-download path (kept for safety – not expected to be reached)
-        markDone('✓ בדרייב');
+        markDone(t('ep.inDrive'));
       } else {
         markFailed(result.error);
       }
@@ -1180,7 +1222,7 @@ function runSearch() {
   if (!query) return;
 
   const container = document.getElementById('search-results-list');
-  container.innerHTML = `<div class="empty-msg"><span class="spinner"></span><br>מחפש...</div>`;
+  container.innerHTML = `<div class="empty-msg"><span class="spinner"></span><br>${t('search.searching')}</div>`;
   showScreen('screen-search');
 
   // Promise 1: iTunes search (server-side)
@@ -1307,7 +1349,7 @@ function runSearch() {
 function renderSearchResults(results) {
   const container = document.getElementById('search-results-list');
   if (results.length === 0) {
-    container.innerHTML = `<div class="empty-msg">לא נמצאו תוצאות. נסו לכתוב את שם ההסכת בצורה אחרת.</div>`;
+    container.innerHTML = `<div class="empty-msg">${t('search.none')}</div>`;
     return;
   }
 
@@ -1319,23 +1361,23 @@ function renderSearchResults(results) {
     item.dataset.feed = pod.url;
     item.innerHTML = `
       <div class="result-main-row">
-        <div class="result-open" title="הצגת הפרקים">
+        <div class="result-open" title="${t('pod.showEpisodes')}">
           ${r.artworkUrl
             ? `<img class="result-thumb" src="${escHtml(r.artworkUrl)}" alt="" onerror="this.replaceWith(makePlaceholder())">`
             : `<div class="podcast-thumb-placeholder">🎙</div>`}
           <div class="result-info">
-            <div class="result-name">${escHtml(r.trackName)}</div>
-            <div class="result-artist">${escHtml(r.artistName)}</div>
+            <div class="result-name"><bdi>${escHtml(r.trackName)}</bdi></div>
+            <div class="result-artist"><bdi>${escHtml(r.artistName)}</bdi></div>
           </div>
         </div>
         <button class="subscribe-btn"></button>
       </div>
       <div class="pod-desc-container">
-        <div class="pod-desc-content"><span class="spinner"></span> טוען תיאור...</div>
+        <div class="pod-desc-content"><span class="spinner"></span> ${t('desc.loading')}</div>
       </div>
       <div class="pod-desc-footer">
-        <button class="desc-toggle pod-desc-btn">הצג תיאור ◂</button>
-        <button class="desc-toggle result-episodes-btn">לרשימת הפרקים ←</button>
+        <button class="desc-toggle pod-desc-btn">${t('desc.show')}</button>
+        <button class="desc-toggle result-episodes-btn">${t('result.toEpisodes')}</button>
       </div>
     `;
 
@@ -1348,7 +1390,7 @@ function renderSearchResults(results) {
     setAddButtonState(addBtn, isSubscribed(pod.url));
     addBtn.addEventListener('click', () => {
       addBtn.disabled = true;
-      addBtn.textContent = 'רגע...';
+      addBtn.textContent = t('common.wait');
       requestAdd(pod, () => {
         setAddButtonState(addBtn, true);
         showBanner(buildAddedMessage(false), 'success', false);
@@ -1370,7 +1412,7 @@ function renderSearchResults(results) {
 function setAddButtonState(btn, subscribed) {
   btn.disabled = subscribed;
   btn.classList.toggle('subscribed', subscribed);
-  btn.textContent = subscribed ? '✓ ברשימה שלכם' : 'הוסף';
+  btn.textContent = subscribed ? t('result.inList') : t('common.add');
 }
 
 // Brings the search results up to date after podcasts were added or removed on the episode screen
@@ -1387,17 +1429,11 @@ function refreshSearchResultStates() {
  *   themselves; when it is off, it says so and points to the spreadsheet menu item that turns it
  *   on. Both versions end with how to get older episodes, worded for where the user is.
  * @param {boolean} onEpisodeScreen - True when the podcast was added from its own episode screen.
- * @returns {string} - Hebrew message for the message bar.
+ * @returns {string} - Message for the message bar (plain text, safe as HTML once escaped).
  */
 function buildAddedMessage(onEpisodeScreen) {
-  const olderEpisodes = onEpisodeScreen
-    ? 'רוצים גם פרקים קודמים? אפשר להוריד אותם מהרשימה שכאן.'
-    : 'רוצים גם פרקים קודמים? לחצו על ההסכת ובחרו אותם.';
-  if (autoDownloadEnabled) {
-    return `✓ ההסכת נוסף. פרקים חדשים שיתפרסמו מכאן והלאה יירדו אוטומטית לדרייב. ${olderEpisodes}`;
-  }
-  return '✓ ההסכת נוסף. ההורדה האוטומטית כבויה כרגע, ולכן פרקים חדשים לא יירדו לבד. ' +
-    'להפעלה: סגרו את החלון ובחרו בתפריט 🎙 הסכתים ← הגדר הורדה אוטומטית. ' + olderEpisodes;
+  const older = t(onEpisodeScreen ? 'added.olderHere' : 'added.olderClick');
+  return escHtml(t(autoDownloadEnabled ? 'added.auto' : 'added.noAuto', { older }));
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1416,19 +1452,19 @@ function openImportModal() {
     .withSuccessHandler(res => {
       document.getElementById('opml-drive-status').style.display = 'none';
       if (res.success && res.found) {
-        document.getElementById('opml-drive-info').innerHTML = `נמצא גיבוי בדרייב: <b>${escHtml(res.name)}</b><br>מתאריך: ${escHtml(formatDisplayDate(res.date))}`;
+        document.getElementById('opml-drive-info').innerHTML = t('opml.foundInDrive', { name: escHtml(res.name), date: escHtml(formatDisplayDate(res.date)) });
         document.getElementById('btn-import-drive').dataset.fileid = res.id;
         document.getElementById('opml-drive-result').style.display = 'block';
         document.getElementById('btn-import-drive').style.display = 'inline-block';
       } else {
-        document.getElementById('opml-drive-info').innerHTML = 'לא נמצא גיבוי קודם בתיקיית ההסכתים בדרייב.';
+        document.getElementById('opml-drive-info').innerHTML = escHtml(t('opml.noneInDrive'));
         document.getElementById('opml-drive-result').style.display = 'block';
         document.getElementById('btn-import-drive').style.display = 'none';
       }
     })
     .withFailureHandler(err => {
       document.getElementById('opml-drive-status').style.display = 'none';
-      document.getElementById('opml-drive-info').innerHTML = 'לא הצלחנו לבדוק אם יש גיבוי בדרייב.';
+      document.getElementById('opml-drive-info').innerHTML = escHtml(t('opml.checkFailed'));
       document.getElementById('opml-drive-result').style.display = 'block';
       document.getElementById('btn-import-drive').style.display = 'none';
     })
@@ -1453,18 +1489,18 @@ function closeRssModal() {
 function doAddRss() {
   const url = document.getElementById('rss-url-input').value.trim();
   if (!url) {
-    showModalError('rss-error', 'הדביקו קודם את כתובת ההסכת.');
+    showModalError('rss-error', escHtml(t('rss.pasteFirst')));
     return;
   }
   clearModalError('rss-error');
   const btn = document.getElementById('rss-confirm');
   btn.disabled = true;
-  btn.textContent = 'רגע...';
+  btn.textContent = t('common.wait');
 
   google.script.run
     .withSuccessHandler(result => {
       btn.disabled = false;
-      btn.textContent = 'הוסף';
+      btn.textContent = t('common.add');
       if (result.success) {
         closeRssModal();
         loadPodcastList();
@@ -1475,24 +1511,24 @@ function doAddRss() {
     })
     .withFailureHandler(err => {
       btn.disabled = false;
-      btn.textContent = 'הוסף';
+      btn.textContent = t('common.add');
       showModalError('rss-error', friendlyError(err, 'address'));
     })
     .addSubscriptionFromRssUrl(url);
 }
 
-const IMPORT_PROGRESS_HTML = '<span class="spinner"></span> מוסיף את ההסכתים מהגיבוי, זה עשוי לקחת כמה רגעים...';
+const IMPORT_PROGRESS_HTML = '<span class="spinner"></span> ' + escHtml(t('opml.importing'));
 
 /** Builds the summary shown after a restore: how many podcasts were added and how many existed. */
 function buildImportSummary(result) {
-  const skipped = result.skipped ? ` ${result.skipped} כבר היו ברשימה.` : '';
-  return `✓ נוספו ${result.added} הסכתים.${skipped}`;
+  const skipped = result.skipped ? t('opml.skipped', { count: result.skipped }) : '';
+  return escHtml(t('opml.added', { count: result.added }) + skipped);
 }
 
 function doImport() {
   const fileInput = document.getElementById('opml-file-input');
   if (!fileInput.files || fileInput.files.length === 0) {
-    showModalError('opml-error', 'בחרו קודם קובץ גיבוי מהמחשב.');
+    showModalError('opml-error', escHtml(t('opml.chooseFile')));
     return;
   }
   clearModalError('opml-error');
@@ -1502,7 +1538,7 @@ function doImport() {
 
   const btn = document.getElementById('opml-confirm');
   btn.disabled = true;
-  btn.textContent = 'רגע...';
+  btn.textContent = t('common.wait');
 
   reader.onload = function(e) {
     const text = e.target.result;
@@ -1510,7 +1546,7 @@ function doImport() {
     google.script.run
       .withSuccessHandler(result => {
         btn.disabled = false;
-        btn.textContent = 'שחזר מהקובץ';
+        btn.textContent = t('opml.restoreFile');
         closeImportModal();
         if (result.success) {
           showBanner(buildImportSummary(result), 'success');
@@ -1521,7 +1557,7 @@ function doImport() {
       })
       .withFailureHandler(err => {
         btn.disabled = false;
-        btn.textContent = 'שחזר מהקובץ';
+        btn.textContent = t('opml.restoreFile');
         closeImportModal();
         showBanner(friendlyError(err), 'error');
       })
@@ -1536,13 +1572,13 @@ function doImportFromDrive() {
   if (!fileId) return;
 
   btn.disabled = true;
-  btn.textContent = 'רגע...';
+  btn.textContent = t('common.wait');
   showBanner(IMPORT_PROGRESS_HTML, 'info', false);
 
   google.script.run
     .withSuccessHandler(result => {
       btn.disabled = false;
-      btn.textContent = 'שחזר מהגיבוי הזה';
+      btn.textContent = t('opml.restoreThis');
       closeImportModal();
       if (result.success) {
         showBanner(buildImportSummary(result), 'success');
@@ -1553,7 +1589,7 @@ function doImportFromDrive() {
     })
     .withFailureHandler(err => {
       btn.disabled = false;
-      btn.textContent = 'שחזר מהגיבוי הזה';
+      btn.textContent = t('opml.restoreThis');
       closeImportModal();
       showBanner(friendlyError(err), 'error');
     })
@@ -1564,12 +1600,12 @@ function doImportFromDrive() {
 // BACKUP (OPML EXPORT)
 // ══════════════════════════════════════════════════════════════
 function doExport() {
-  showBanner('<span class="spinner"></span> מגבה...', 'info', false);
+  showBanner('<span class="spinner"></span> ' + escHtml(t('export.running')), 'info', false);
   google.script.run
     .withSuccessHandler(result => {
       if (result.success) {
         showBanner(
-          `✓ הגיבוי נשמר בתיקיית <b>הסכתים</b> בדרייב:<br><a href="${escHtml(result.driveUrl)}" target="_blank">${escHtml(result.fileName)}</a>`,
+          `${t('export.done')}<br><a href="${escHtml(result.driveUrl)}" target="_blank">${escHtml(result.fileName)}</a>`,
           'success',
           false
         );
@@ -1585,12 +1621,32 @@ function loadLastAutoRunLabel() {
   const el = document.getElementById('status-strip');
   google.script.run
     .withSuccessHandler(text => {
-      el.textContent = text || 'הורדה אוטומטית אחרונה: טרם בוצעה';
+      el.textContent = text || t('lastRun.never');
     })
     .withFailureHandler(() => {
-      el.textContent = 'הורדה אוטומטית אחרונה: טרם בוצעה';
+      el.textContent = t('lastRun.never');
     })
     .getLastAutoRunLabel();
+}
+
+/**
+ * Purpose: Keep the spreadsheet's time zone (used for the Log and the last-run label) equal to
+ *   the time zone of the computer the user is working on.
+ * Operation: The browser knows the computer's time zone; the server does not. It is sent once
+ *   each time the dialog opens and the server changes the spreadsheet only when it differs.
+ *   Failures are ignored: this is a convenience, not part of any action the user asked for.
+ */
+function syncTimeZone() {
+  let tz = '';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch (e) {
+    return;
+  }
+  if (!tz) return;
+  google.script.run
+    .withFailureHandler(err => console.warn('Failed to sync the time zone:', err))
+    .syncSpreadsheetTimeZone(tz);
 }
 
 /**
@@ -1629,7 +1685,7 @@ let bannerTimer = null;
  */
 function showBanner(html, type, autoHide = true) {
   const banner = document.getElementById('global-banner');
-  const closeBtn = type === 'info' ? '' : '<button class="notice-close">סגור</button>';
+  const closeBtn = type === 'info' ? '' : `<button class="notice-close">${t('common.close')}</button>`;
   banner.innerHTML = `<div class="notice ${type}"><div class="notice-text">${html}</div>${closeBtn}</div>`;
   const closeEl = banner.querySelector('.notice-close');
   if (closeEl) closeEl.addEventListener('click', hideBanner);
@@ -1668,7 +1724,7 @@ function clearModalError(id) {
 function renderLoadError(container, raw, retryFn, context) {
   container.innerHTML = `<div class="notice error load-error">
       <div class="notice-text">${friendlyError(raw, context)}</div>
-      <button class="retry-btn">נסו שוב</button>
+      <button class="retry-btn">${t('common.tryAgain')}</button>
     </div>`;
   container.querySelector('.retry-btn').addEventListener('click', retryFn);
 }
@@ -1676,18 +1732,32 @@ function renderLoadError(container, raw, retryFn, context) {
 // Server error texts this project produces, and what to tell the user instead. The first
 // matching row wins. `detail: true` also shows the original text in small print (useful when the
 // user asks for help); it is left out where the friendly sentence already says everything.
+// Server messages this project produces, and what to tell the user instead. A message is
+// recognised by the server's own text for one of `keys` (from the same dictionary, in the same
+// language), so rewording a text in Languages.gs never breaks the recognition. `match` is only
+// for text that does not come from the dictionary (Google's own errors). The first matching row
+// wins. `detail: true` also shows the original text in small print (useful when the user asks
+// for help); it is left out where the friendly sentence already says everything.
 const ERROR_TRANSLATIONS = [
-  { match: /כבר ברשימה|כבר מנוי/,                 text: 'ההסכת הזה כבר ברשימה שלכם.' },
-  { match: /נתמך רק קישור/,                        text: 'הכתובת צריכה להתחיל ב-http או https.' },
-  { match: /Drive מלא|storage/i,                   text: 'אין מספיק מקום בדרייב. פנו מקום ונסו שוב.' },
-  { match: /אין מנויים לייצוא/,                    text: 'עדיין אין הסכתים ברשימה, ולכן אין מה לגבות.' },
-  { match: /OPML לא תקין|לא נמצאו feeds|ניתוח OPML/, text: 'הקובץ שנבחר אינו קובץ גיבוי תקין של הסכתים.', detail: true },
-  { match: /הקובץ לא נמצא בתיקיית|קריאת הקובץ מהדרייב/, text: 'לא הצלחנו לקרוא את קובץ הגיבוי מהדרייב. נסו שוב.', detail: true },
-  { match: /HTTP \d{3}|RSS|הפיד/,                  text: 'לא הצלחנו לטעון את ההסכת כרגע. נסו שוב מאוחר יותר.', detail: true, feed: true }
+  { keys: ['msg.alreadyInList'],                                    text: 'err.alreadyInList' },
+  { keys: ['msg.httpOnly'],                                          text: 'err.httpOnly' },
+  { keys: ['msg.driveFullDownload'], match: /storage/i,              text: 'err.driveFull' },
+  { keys: ['msg.nothingToExport'],                                   text: 'err.nothingToBackup' },
+  { keys: ['msg.opmlNoBody', 'msg.opmlNoFeeds', 'msg.opmlParseError'], text: 'err.badBackup', detail: true },
+  { keys: ['msg.opmlNotInFolder', 'msg.opmlReadError'],              text: 'err.driveBackupRead', detail: true },
+  { keys: ['err.rssLoad', 'err.rssNoChannel', 'msg.invalidRss', 'msg.cannotLoadFeed', 'msg.searchError'],
+    match: /HTTP \d{3}/,                                             text: 'err.feed', detail: true, feed: true }
 ];
 
+// True when `message` was built from the dictionary text of `key`: it contains that text up to
+// the first `{placeholder}` (the part that never changes).
+function isServerText(message, key) {
+  const fixed = String(t(key)).split('{')[0].trim();
+  return fixed.length > 0 && message.indexOf(fixed) >= 0;
+}
+
 /**
- * Purpose: Turn a raw error into a Hebrew sentence that tells the user what happened and what
+ * Purpose: Turn a raw error into a sentence that tells the user what happened and what
  *   to do, instead of showing text such as "HTTP 404".
  * Operation: Looks the error text up in `ERROR_TRANSLATIONS`; anything unknown becomes a generic
  *   "something went wrong, try again" with the original text in small print. `context` adjusts
@@ -1700,15 +1770,16 @@ const ERROR_TRANSLATIONS = [
  */
 function friendlyError(raw, context) {
   const original = String((raw && raw.message) || raw || '').trim();
-  const row = ERROR_TRANSLATIONS.find(r => r.match.test(original));
+  const row = ERROR_TRANSLATIONS.find(r =>
+    r.keys.some(key => isServerText(original, key)) || (r.match && r.match.test(original)));
 
-  let text = row ? row.text : 'משהו השתבש. נסו שוב.';
+  let text = t(row ? row.text : 'err.generic');
   let showDetail = row ? !!row.detail : true;
   if (context === 'search') {
-    text = 'החיפוש לא הצליח כרגע. נסו שוב בעוד רגע.';
+    text = t('err.search');
     showDetail = true;
   } else if (context === 'address' && (!row || row.feed)) {
-    text = 'לא הצלחנו לטעון הסכת מהכתובת הזו. בדקו שהעתקתם את הכתובת המלאה ונסו שוב.';
+    text = t('err.address');
     showDetail = true;
   }
 
@@ -1856,13 +1927,14 @@ function formatDisplayDate(dateStr) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('he-IL', { year: 'numeric', month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(LANG === 'he' ? 'he-IL' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 // ══════════════════════════════════════════════════════════════
 // EVENT WIRING
 // ══════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
+  applyStaticTexts();
 
   // "More options" menu
   const moreBtn  = document.getElementById('btn-more');
@@ -1931,6 +2003,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Initial load
+  syncTimeZone();
   loadLastAutoRunLabel();
   loadDriveFolderLink();
   loadPodcastList();

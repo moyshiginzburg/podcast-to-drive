@@ -13,6 +13,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://moyshiginzburg.github.io/podcast-to-drive/" />
   <meta property="og:locale" content="he_IL" />
+  <meta property="og:locale:alternate" content="en_US" />
   <!-- Link preview image: deliberately small and square (256x256, under 300px wide) so WhatsApp and
        Facebook show a compact text preview with a thumbnail at the side instead of a large banner.
        The file lives in the moyshiginzburg.github.io repository to keep this repository free of extra files. -->
@@ -26,7 +27,7 @@
   <meta name="twitter:title" content="מנהל הפודקאסטים האישי שלכם ב-Google Drive" />
   <meta name="twitter:description" content="כלי אוטומטי, חינמי ופשוט להורדת פרקי הפודקאסטים האהובים עליכם ישירות ל-Google Drive הפרטי שלכם. אוטומטי, ללא פרסומות ובפרטיות מלאה." />
   <!-- Structured data (schema.org JSON-LD): tells search engines this page describes a free,
-       Hebrew-language podcast manager that runs in Google Sheets. Not rendered on the page.
+       Hebrew- and English-language podcast manager that runs in Google Sheets. Not rendered on the page.
        Keep softwareVersion in step with the "current version" date shown in the footer. -->
   <script type="application/ld+json">
   {
@@ -40,8 +41,8 @@
     "screenshot": "https://moyshiginzburg.github.io/podcast-to-drive/assets/ui-main.png",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Web (Google Sheets, Google Apps Script)",
-    "inLanguage": "he",
-    "softwareVersion": "2026-12-07",
+    "inLanguage": ["he", "en"],
+    "softwareVersion": "2026-12-08",
     "isAccessibleForFree": true,
     "license": "https://www.gnu.org/licenses/agpl-3.0.html",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ILS" },
@@ -123,7 +124,7 @@
       border-radius: 8px;
       font-weight: 500;
       margin: 24px 0;
-      border-right: 4px solid var(--primary);
+      border-inline-start: 4px solid var(--primary);
     }
 
     /* Features list styling */
@@ -134,14 +135,14 @@
 
     .features-list li {
       position: relative;
-      padding-right: 28px;
+      padding-inline-start: 28px;
       margin-bottom: 12px;
     }
 
     .features-list li::before {
       content: "✓";
       position: absolute;
-      right: 0;
+      inset-inline-start: 0;
       color: var(--primary);
       font-weight: bold;
       font-size: 1.2rem;
@@ -179,7 +180,7 @@
       justify-content: center;
       font-weight: bold;
       font-size: 1.1rem;
-      margin-left: 12px;
+      margin-inline-end: 12px;
       flex-shrink: 0;
     }
 
@@ -218,7 +219,7 @@
       transition: all 0.2s ease;
       cursor: pointer;
       font-size: 0.95rem;
-      margin-left: 8px;
+      margin-inline-end: 8px;
     }
 
     .btn:hover {
@@ -257,6 +258,23 @@
       text-decoration: underline;
     }
 
+    /* Language switch: one page holds both languages; only one <main> is shown at a time */
+    .lang-switch {
+      position: absolute;
+      top: 12px;
+      inset-inline-end: 16px;
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .lang-switch:hover { background: var(--secondary); }
+    main[hidden] { display: none; }
+
     /* Responsive adjustments */
     .shots { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
     .shots img { border-radius: 6px; border: 1px solid var(--border); display: block; }
@@ -276,7 +294,8 @@
 </head>
 <body>
 
-  <main class="container">
+  <main class="container" lang="he" dir="rtl" data-lang="he">
+    <button class="lang-switch" type="button" data-switch-to="en" lang="en">English</button>
     
     <header class="header">
       <h1>🎙 מנהל הפודקאסטים האישי שלכם</h1>
@@ -296,7 +315,7 @@
         <li>לחפש פודקאסטים דרך מנוע חיפוש מובנה ולהוסיף אותם לרשימת המעקב.</li>
         <li>להוריד פרקים ספציפיים באופן ידני.</li>
         <li>להגדיר הורדה אוטומטית – הכלי יבדוק כל 6 שעות אם התפרסמו פרקים חדשים ויוריד אותם עבורכם ברקע.</li>
-        <li>לצפות ביומן הפעולות (Log) הכולל פירוט של כל ההורדות וקישורים ישירים לקבצים בדרייב.</li>
+        <li>לצפות ביומן הפעולות (לשונית <code>יומן</code>) הכולל פירוט של כל ההורדות וקישורים ישירים לקבצים בדרייב.</li>
       </ul>
 
       <details style="margin-top: 16px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
@@ -346,7 +365,7 @@
             <span class="step-number">2</span>
             <h3 class="step-title">אישור הרשאות ראשוני</h3>
           </div>
-          <p>לאחר פתיחת הגיליון, תראו מסך פתיחה בשם <strong>"התחלה"</strong> (זהו הגיליון היחיד שיופיע כרגע). לחצו על הכפתור הירוק המופיע שם כדי להתחיל בתהליך אישור הרשאות הגישה.</p>
+          <p>לאחר פתיחת הגיליון, תראו מסך פתיחה בשם <strong>"התחלה / Start"</strong> (זהו הגיליון היחיד שיופיע כרגע). לחצו שם על הכפתור הירוק <strong>"התחל בעברית"</strong> כדי לבחור עברית ולהתחיל בתהליך אישור הרשאות הגישה. (השפה תמיד ניתנת להחלפה בהמשך, מהתפריט <code>Language / שפה</code>.)</p>
           <p>בחלון שייפתח — לחצו על "Continue" ואשרו את כל ההרשאות. (במידה ומופיעה אזהרת אבטחה של גוגל, לחצו על "מתקדם / Advanced" ואז "כניסה לפרויקט"). פעולה זו נדרשת פעם אחת בלבד!</p>
           <details style="margin: 10px 0; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
             <summary style="font-weight: bold; color: #1a73e8; outline: none;">הצג צילומי מסך שלב-אחר-שלב</summary>
@@ -385,10 +404,177 @@
 
     <footer class="footer">
       <p>הכלי שקוף, מבוסס קוד פתוח ופועל באופן עצמאי לחלוטין בחשבון שלכם. למפתח אין שום יכולת מעקב, אין גישה לנתונים שלכם, והוא לא יודע מי התקין את הכלי. לביטחון מלא ועיון בקוד המקור, אתם מוזמנים לבקר ב-<a href="https://github.com/moyshiginzburg/podcast-to-drive" target="_blank">GitHub של הפרויקט</a>.</p>
-      <p style="margin-top: 10px; font-size: 0.85rem;">גרסה נוכחית: 07.12.2026</p>
+      <p style="margin-top: 10px; font-size: 0.85rem;">גרסה נוכחית: 08.12.2026</p>
     </footer>
 
   </main>
+
+  <main class="container" lang="en" dir="ltr" data-lang="en" hidden>
+    <button class="lang-switch" type="button" data-switch-to="he" lang="he">עברית</button>
+
+    <header class="header">
+      <h1>🎙 Your Personal Podcast Manager</h1>
+      <p>All the podcasts you love, organized in your own Google Drive</p>
+    </header>
+
+    <section class="card">
+      <h2>What is it?</h2>
+      <p>A free, automatic tool for downloading podcasts to Google Drive. It works inside Google Sheets: you add the podcasts you follow, and it downloads the audio files of their episodes straight into a private folder in your Drive, for backup and listening anywhere.</p>
+
+      <div class="highlight-box">
+        🔒 <strong>Your privacy is kept:</strong> everything stays with you. The tool sends no information to outside servers and there is nothing to sign up for. It runs inside your own Google account, and all audio files are saved in a dedicated folder named <code>Podcasts</code> in your private Drive.
+      </div>
+
+      <p>With this tool you can:</p>
+      <ul class="features-list">
+        <li>Search for podcasts with the built-in search and add them to your list.</li>
+        <li>Download specific episodes by hand.</li>
+        <li>Turn on automatic download: every 6 hours the tool checks for new episodes and downloads them for you in the background.</li>
+        <li>See the activity log (the <code>Log</code> tab), with every download and direct links to the files in Drive.</li>
+      </ul>
+
+      <details style="margin-top: 16px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
+        <summary style="font-weight: bold; color: #1a73e8; outline: none;">Screenshots</summary>
+        <div class="shots">
+          <div class="shots-grid">
+            <img src="assets/ui-main-en.png" alt="The podcast list and the options menu">
+            <img src="assets/ui-search-en.png" alt="Search results">
+            <img src="assets/ui-episodes-en.png" alt="Episode list">
+            <img src="assets/ui-not-in-list-en.png" alt="Episodes of a podcast that is not in the list">
+          </div>
+          <div class="shots-row">
+            <img src="assets/drive-folders-en.png" alt="Folders in Drive" style="flex: 1.2087;">
+            <img src="assets/drive-episodes-en.png" alt="The episode description saved on the file in Drive" style="flex: 0.508;">
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>How do I install it? (one-click install)</h2>
+      <p>Installing is quick and needs no technical knowledge. Just follow these steps:</p>
+
+      <div class="steps-container">
+
+        <article class="step">
+          <div class="step-header">
+            <span class="step-number">1</span>
+            <h3 class="step-title">Make your own copy</h3>
+          </div>
+          <p>Click the button below to copy the spreadsheet into your Google Drive. You will be asked to confirm making the copy.</p>
+          <details style="margin: 10px 0; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
+            <summary style="font-weight: bold; color: #1a73e8; outline: none;">Show screenshot</summary>
+            <div style="margin-top: 10px; text-align: center;">
+              <img src="assets/1-install-copy-en.png" alt="Making a copy" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+            </div>
+          </details>
+          <div>
+            <a class="btn btn-primary" href="https://docs.google.com/spreadsheets/d/18zSpKULa8o8wIkx8k099Syaoh1mUVRz7xhcdm-T_k2c/copy" target="_blank">📥 Make a copy of the spreadsheet</a>
+          </div>
+        </article>
+
+        <article class="step">
+          <div class="step-header">
+            <span class="step-number">2</span>
+            <h3 class="step-title">Allow access, once</h3>
+          </div>
+          <p>When the spreadsheet opens you will see a welcome tab named <strong>"התחלה / Start"</strong> (the only tab for now). Click the green <strong>"Start in English"</strong> button there to choose English and begin allowing access. (You can always change the language later from the <code>Language / שפה</code> menu.)</p>
+          <p>In the window that opens, click "Continue" and allow all permissions. (If Google shows a security warning, click "Advanced" and then "Go to the project".) You only need to do this once!</p>
+          <details style="margin: 10px 0; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
+            <summary style="font-weight: bold; color: #1a73e8; outline: none;">Show step-by-step screenshots</summary>
+            <div style="margin-top: 10px; text-align: center; display: flex; flex-direction: column; gap: 15px;">
+              <img src="assets/2-install-welcome-en.png" alt="Welcome tab" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+              <img src="assets/3-install-auth-1-en.png" alt="Authorization required" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+              <img src="assets/4-install-auth-2-en.png" alt="Security warning" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+              <img src="assets/5-install-auth-3-en.png" alt="Going to the project" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+              <img src="assets/6-install-auth-4-en.png" alt="Allowing permissions" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+              <img src="assets/7-install-auth-success-en.png" alt="Permissions granted" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+            </div>
+          </details>
+        </article>
+
+        <article class="step">
+          <div class="step-header">
+            <span class="step-number">3</span>
+            <h3 class="step-title">Done! Start downloading</h3>
+          </div>
+          <p>A new menu named <strong>🎙 Podcasts</strong> now appears at the top (refresh the page if it does not). Click it, choose "Open podcast manager", and start organizing your podcasts!</p>
+          <details style="margin: 10px 0; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #dadce0; cursor: pointer;">
+            <summary style="font-weight: bold; color: #1a73e8; outline: none;">Where do I click?</summary>
+            <div style="margin-top: 10px; text-align: center;">
+              <img src="assets/8-install-menu-en.png" alt="The podcast manager menu" style="max-width: 100%; border-radius: 6px; border: 1px solid var(--border);">
+            </div>
+          </details>
+        </article>
+
+      </div>
+    </section>
+
+    <div style="text-align: center; margin-top: 10px; margin-bottom: 40px;">
+      <p style="color: #5f6368; margin-bottom: 12px;">Ran into a problem or have a question?</p>
+      <a href="https://github.com/moyshiginzburg/podcast-to-drive#faq-en" target="_blank" class="btn">See common issues and fixes</a>
+    </div>
+
+    <footer class="footer">
+      <p>The tool is transparent, open source and runs entirely inside your own account. The developer cannot track anything, has no access to your data, and does not know who installed the tool. For full peace of mind you are welcome to read the source code on the <a href="https://github.com/moyshiginzburg/podcast-to-drive" target="_blank">project's GitHub page</a>.</p>
+      <p style="margin-top: 10px; font-size: 0.85rem;">Current version: 2026-12-08</p>
+    </footer>
+
+  </main>
+
+  <script>
+    /*
+     * Purpose: Show the page in Hebrew or English from one address.
+     * Operation: Both languages are in the page, each in its own <main>; one is shown at a time.
+     *   The language is taken, in this order, from "?lang=he|en" in the address (handy for
+     *   sending someone a link), from the visitor's earlier choice (saved in the browser), and
+     *   from the browser's language list (Hebrew when Hebrew appears in it, otherwise English).
+     *   The switch button shows the other language and saves the choice. The page title and
+     *   description follow the shown language.
+     */
+    (function () {
+      var META = {
+        he: { title: 'מנהל הפודקאסטים האישי שלכם ב-Google Drive',
+              desc: 'כלי אוטומטי, חינמי ופשוט להורדת פרקי הפודקאסטים האהובים עליכם ישירות ל-Google Drive הפרטי שלכם. אוטומטי, ללא פרסומות ובפרטיות מלאה.' },
+        en: { title: 'Your personal podcast manager in Google Drive',
+              desc: 'A free, simple, automatic tool that downloads the podcast episodes you love straight to your private Google Drive. Automatic, ad-free and fully private.' }
+      };
+      var STORE_KEY = 'podcastToDriveLang';
+
+      function chooseLanguage() {
+        var fromUrl = new URLSearchParams(location.search).get('lang');
+        if (fromUrl === 'he' || fromUrl === 'en') return fromUrl;
+        try {
+          var saved = localStorage.getItem(STORE_KEY);
+          if (saved === 'he' || saved === 'en') return saved;
+        } catch (e) { /* storage blocked: ignore */ }
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+        for (var i = 0; i < langs.length; i++) {
+          var code = String(langs[i]).toLowerCase();
+          if (code.indexOf('he') === 0 || code.indexOf('iw') === 0) return 'he';
+        }
+        return 'en';
+      }
+
+      function show(lang) {
+        document.querySelectorAll('main[data-lang]').forEach(function (m) { m.hidden = m.dataset.lang !== lang; });
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+        document.title = META[lang].title;
+        var d = document.querySelector('meta[name="description"]');
+        if (d) d.setAttribute('content', META[lang].desc);
+      }
+
+      document.querySelectorAll('.lang-switch').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var lang = btn.dataset.switchTo;
+          try { localStorage.setItem(STORE_KEY, lang); } catch (e) { /* ignore */ }
+          show(lang);
+        });
+      });
+      show(chooseLanguage());
+    })();
+  </script>
 
 </body>
 </html>

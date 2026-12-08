@@ -2,7 +2,7 @@
  * Podcast to Drive
  * Author: Moyshi
  * GitHub: https://github.com/moyshiginzburg/podcast-to-drive
- * Version: 2026-12-07
+ * Version: 2026-12-08
  * License: AGPL-3.0
  */
 
@@ -11,24 +11,14 @@
 // ============================================================
 
 // --- Constants ---
-const ROOT_FOLDER_NAME = 'הסכתים';
-const LOG_SHEET_NAME = 'Log';
-const SUBSCRIPTIONS_SHEET_NAME = 'מנויים';
-const DOWNLOADS_SHEET_NAME = 'הורדות';
-const SUBSCRIPTIONS_HEADERS = ['כתובת RSS', 'שם', 'תמונה', 'תאריך הרשמה', 'סטטוס'];
-const DOWNLOADS_HEADERS = ['כתובת'];
-const STATUS_ACTIVE = 'פעיל';
-const STATUS_CANCELLED = 'בוטל';
+// Sheet names, headers, status words and the Drive folder name are per language: see Languages.gs.
 const LEGACY_PROP_SUBSCRIPTIONS = 'subscriptions';
 const LEGACY_PROP_DOWNLOADED = 'downloadedUrls';
 const PROP_LAST_RUN = 'lastRunTime';
 const PROP_RESUME = 'resumeState';
 const PROP_ONE_TIME_TRIG = 'oneTimeTrigId';
 const PROP_DOWNLOAD_WORKER_TRIG = 'downloadWorkerTrigId';
-const DOWNLOAD_QUEUE_SHEET_NAME = 'תור הורדות';
-const DOWNLOAD_QUEUE_HEADERS = ['payload'];
-const FAILED_EPISODES_SHEET_NAME = 'פרקים שנכשלו';
-const FAILED_EPISODES_HEADERS = ['כתובת', 'הסכת', 'פרק', 'מספר כישלונות', 'שגיאה אחרונה', 'עדכון אחרון'];
+const FAILED_EPISODES_COLUMNS = 6; // URL, podcast, episode, failures, last error, last update
 /**
  * How many times in a row the worker re-attempts one queued episode after a temporary problem
  * (network error, server 5xx / 429 / 408) before giving up on it for the current round.
@@ -203,21 +193,17 @@ function onOpen() {
     // Ignore errors before initial authorization
   }
 
-  const menu = SpreadsheetApp.getUi().createMenu('🎙 הסכתים')
-    .addItem('פתח מנהל הסכתים', 'showSidebar')
+  const ui = SpreadsheetApp.getUi();
+  const menu = ui.createMenu(t_('menu.title'))
+    .addItem(t_('menu.open'), 'showSidebar')
     .addSeparator()
-    .addItem('הפעל הורדה עכשיו', 'podcastManager');
-
-  if (isAutoOn) {
-    menu.addItem('✓ הגדר הורדה אוטומטית (כל 6 שעות)', 'menuEnableAuto');
-    menu.addItem('כבה הורדה אוטומטית', 'menuDisableAuto');
-  } else if (isAutoOff) {
-    menu.addItem('הגדר הורדה אוטומטית (כל 6 שעות)', 'menuEnableAuto');
-    menu.addItem('✓ כבה הורדה אוטומטית', 'menuDisableAuto');
-  } else {
-    menu.addItem('הגדר הורדה אוטומטית (כל 6 שעות)', 'menuEnableAuto');
-    menu.addItem('כבה הורדה אוטומטית', 'menuDisableAuto');
-  }
+    .addItem(t_('menu.runNow'), 'podcastManager')
+    .addItem((isAutoOn ? '✓ ' : '') + t_('menu.enableAuto'), 'menuEnableAuto')
+    .addItem((isAutoOff ? '✓ ' : '') + t_('menu.disableAuto'), 'menuDisableAuto')
+    .addSeparator()
+    .addSubMenu(ui.createMenu(t_('menu.language'))
+      .addItem('עברית', 'menuLanguageHebrew')
+      .addItem('English', 'menuLanguageEnglish'));
 
   menu.addToUi();
 }
@@ -230,11 +216,15 @@ function showSidebar() {
     props.setProperty('autoDownloadEnabled', triggers.length > 0 ? 'true' : 'false');
   } catch (e) {}
 
-  const html = HtmlService.createHtmlOutputFromFile('Sidebar')
-    .setTitle('🎙 מנהל הסכתים')
+  // The dialog is a template so that it opens directly in the right language and direction
+  const template = HtmlService.createTemplateFromFile('Sidebar');
+  template.lang = getLang_();
+  template.strings = dialogStrings_();
+  const html = template.evaluate()
+    .setTitle(t_('dialog.title'))
     .setWidth(720)
     .setHeight(580);
-  SpreadsheetApp.getUi().showModalDialog(html, '🎙 מנהל הסכתים');
+  SpreadsheetApp.getUi().showModalDialog(html, t_('dialog.title'));
 }
 
 // ============================================================
@@ -243,12 +233,12 @@ function showSidebar() {
 
 function menuEnableAuto() {
   installTrigger();
-  SpreadsheetApp.getUi().alert('ההורדה האוטומטית הופעלה בהצלחה (ותרוץ כל 6 שעות).\n* שימו לב: סימון ה-✓ בתפריט יתעדכן רק לאחר ריענון של העמוד.');
+  SpreadsheetApp.getUi().alert(t_('alert.autoEnabled'));
 }
 
 function menuDisableAuto() {
   uninstallTrigger();
-  SpreadsheetApp.getUi().alert('ההורדה האוטומטית כובתה.\n* שימו לב: סימון ה-✓ בתפריט יוסר רק לאחר ריענון של העמוד.');
+  SpreadsheetApp.getUi().alert(t_('alert.autoDisabled'));
 }
 
 function installTrigger() {
@@ -321,13 +311,21 @@ function scheduleDownloadWorkerAfterMs(delayMs) {
 // SUBSCRIPTIONS
 // ============================================================
 
-function ensureSheetWithHeaders(sheetName, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(sheetName);
+/**
+ * Purpose: Get one of the system's sheets, creating it (with its header row) when missing.
+ * Operation: Finds the sheet by its language-neutral key (`findSheetByKey_` in Languages.gs, which
+ *   also recognises the other language's name); a new sheet gets the current language's name,
+ *   header row and direction.
+ * @param {string} key - A key of `SHEET_DEFS`.
+ */
+function ensureSheetWithHeaders(key) {
+  let sheet = findSheetByKey_(key);
   if (!sheet) {
-    sheet = ss.insertSheet(sheetName);
+    sheet = SpreadsheetApp.getActiveSpreadsheet().insertSheet(sheetNameForKey_(key));
+    sheet.setRightToLeft(getLang_() === 'he');
   }
   if (sheet.getLastRow() === 0) {
+    const headers = sheetHeadersForKey_(key);
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.setFrozenRows(1);
   }
@@ -335,7 +333,7 @@ function ensureSheetWithHeaders(sheetName, headers) {
 }
 
 function getSubscriptionsSheet() {
-  const sheet = ensureSheetWithHeaders(SUBSCRIPTIONS_SHEET_NAME, SUBSCRIPTIONS_HEADERS);
+  const sheet = ensureSheetWithHeaders('subscriptions');
   migrateLegacySubscriptionsToSheet(sheet);
   return sheet;
 }
@@ -361,7 +359,7 @@ function migrateLegacySubscriptionsToSheet(sheet) {
     (data && data.title) || url,
     (data && data.imageUrl) || '',
     data && data.subscribeDate ? new Date(data.subscribeDate) : new Date(),
-    STATUS_ACTIVE
+    statusLabel_(STATUS_ACTIVE)
   ]));
   sheet.getRange(2, 1, rows.length, 5).setValues(rows);
   props.deleteProperty(LEGACY_PROP_SUBSCRIPTIONS);
@@ -386,7 +384,7 @@ function getSubscriptionRows() {
     title: String(row[1] || '').trim(),
     imageUrl: String(row[2] || '').trim(),
     subscribeDate: parseSubscribeDate(row[3]),
-    status: String(row[4] || '').trim()
+    status: statusCode_(row[4])
   })).filter(row => row.url);
 }
 
@@ -419,8 +417,7 @@ function syncActiveSubscriptionsMetadata(subs) {
 }
 
 function getSetting(key, defaultValue) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('הגדרות');
+  const sheet = findSheetByKey_('settings');
   if (!sheet) return defaultValue;
   
   const data = sheet.getDataRange().getValues();
@@ -433,12 +430,9 @@ function getSetting(key, defaultValue) {
 }
 
 function saveSetting(key, value) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName('הגדרות');
+  let sheet = findSheetByKey_('settings');
   if (!sheet) {
-    sheet = ss.insertSheet('הגדרות');
-    sheet.appendRow(['הגדרה', 'ערך']);
-    sheet.setFrozenRows(1);
+    sheet = ensureSheetWithHeaders('settings');
   } else if (sheet.isSheetHidden()) {
     sheet.showSheet();
   }
@@ -487,14 +481,14 @@ function savePodcastSortMode(mode) {
 /** Called from sidebar – add a new subscription */
 function addSubscription(rssUrl, title, imageUrl) {
   const url = String(rssUrl || '').trim();
-  if (!url) return { success: false, message: 'כתובת RSS חסרה' };
+  if (!url) return { success: false, message: t_('msg.rssMissing') };
 
   const sheet = getSubscriptionsSheet();
   const rows = getSubscriptionRows();
   const existing = rows.find(row => row.url === url);
 
   if (existing && existing.status === STATUS_ACTIVE) {
-    return { success: false, message: 'ההסכת הזה כבר ברשימה שלכם' };
+    return { success: false, message: t_('msg.alreadyInList') };
   }
 
   const values = [
@@ -502,7 +496,7 @@ function addSubscription(rssUrl, title, imageUrl) {
     title || url,
     imageUrl || '',
     new Date(),
-    STATUS_ACTIVE
+    statusLabel_(STATUS_ACTIVE)
   ];
 
   if (existing) {
@@ -544,7 +538,7 @@ function addMultipleSubscriptions(podcasts) {
       p.title || url,
       p.imageUrl || '',
       now,
-      STATUS_ACTIVE
+      statusLabel_(STATUS_ACTIVE)
     ];
 
     if (existing) {
@@ -607,10 +601,10 @@ function addSubscriptionFromRssUrl(rssUrlInput) {
   try {
     let url = (rssUrlInput || '').trim();
     if (!url) {
-      return { success: false, error: 'יש להזין כתובת RSS' };
+      return { success: false, error: t_('msg.enterRss') };
     }
     if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^https?:\/\//i.test(url)) {
-      return { success: false, error: 'נתמך רק קישור HTTP או HTTPS' };
+      return { success: false, error: t_('msg.httpOnly') };
     }
     if (!/^https?:\/\//i.test(url)) {
       url = 'https://' + url.replace(/^\/+/, '');
@@ -619,11 +613,11 @@ function addSubscriptionFromRssUrl(rssUrlInput) {
     const data = parseRSS(url);
     const added = addSubscription(url, data.title, data.imageUrl);
     if (!added.success) {
-      return { success: false, error: added.message || 'לא ניתן להוסיף מנוי' };
+      return { success: false, error: added.message || t_('msg.cannotAdd') };
     }
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.message || 'לא ניתן לטעון את הפיד' };
+    return { success: false, error: e.message || t_('msg.cannotLoadFeed') };
   }
 }
 
@@ -634,7 +628,7 @@ function removeSubscription(rssUrl) {
   const rows = getSubscriptionRows();
   const row = rows.find(r => r.url === url && r.status === STATUS_ACTIVE);
   if (row) {
-    sheet.getRange(row.rowIndex, 5).setValue(STATUS_CANCELLED);
+    sheet.getRange(row.rowIndex, 5).setValue(statusLabel_(STATUS_CANCELLED));
     scheduleAutoOpmlBackup();
   }
   return { success: true };
@@ -645,7 +639,7 @@ function removeSubscription(rssUrl) {
 // ============================================================
 
 function getDownloadsSheet() {
-  const sheet = ensureSheetWithHeaders(DOWNLOADS_SHEET_NAME, DOWNLOADS_HEADERS);
+  const sheet = ensureSheetWithHeaders('downloads');
   migrateLegacyDownloadsToSheet(sheet);
   return sheet;
 }
@@ -720,7 +714,7 @@ function unmarkDownloaded(url, set) {
 }
 
 function ensureDownloadQueueSheet() {
-  const sheet = ensureSheetWithHeaders(DOWNLOAD_QUEUE_SHEET_NAME, DOWNLOAD_QUEUE_HEADERS);
+  const sheet = ensureSheetWithHeaders('queue');
   if (sheet.isSheetHidden()) {
     sheet.showSheet();
   }
@@ -850,9 +844,9 @@ function getQueuedEpisodeUrls() {
  * @returns {Sheet|null}
  */
 function getFailedEpisodesSheet(createIfMissing) {
-  const existing = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FAILED_EPISODES_SHEET_NAME);
+  const existing = findSheetByKey_('failed');
   if (existing || !createIfMissing) return existing || null;
-  return ensureSheetWithHeaders(FAILED_EPISODES_SHEET_NAME, FAILED_EPISODES_HEADERS);
+  return ensureSheetWithHeaders('failed');
 }
 
 /**
@@ -866,7 +860,7 @@ function findEpisodeFailureRow(episodeUrl) {
   if (!sheet) return null;
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return null;
-  const values = sheet.getRange(2, 1, lastRow - 1, FAILED_EPISODES_HEADERS.length).getValues();
+  const values = sheet.getRange(2, 1, lastRow - 1, FAILED_EPISODES_COLUMNS).getValues();
   for (let i = 0; i < values.length; i++) {
     if (String(values[i][0] || '').trim() === episodeUrl) {
       return { sheet, rowIndex: i + 2, count: parseInt(values[i][3], 10) || 0 };
@@ -888,7 +882,7 @@ function getEpisodeFailureCounts() {
   if (!sheet) return counts;
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return counts;
-  const values = sheet.getRange(2, 1, lastRow - 1, FAILED_EPISODES_HEADERS.length).getValues();
+  const values = sheet.getRange(2, 1, lastRow - 1, FAILED_EPISODES_COLUMNS).getValues();
   values.forEach(row => {
     const url = String(row[0] || '').trim();
     if (url) counts.set(url, parseInt(row[3], 10) || 0);
@@ -944,7 +938,7 @@ function episodeFileExistsInDrive(podcastTitle, episodeTitle, pubDate, runT0) {
       debugSnippet(podcastTitle, 60) + ' / ' + debugSnippet(episodeTitle, 60),
       runT0
     );
-    const folder = getPodcastFolder(podcastTitle || 'כללי');
+    const folder = getPodcastFolder(podcastTitle || t_('default.podcast'));
     const d = pubDate instanceof Date ? pubDate : new Date(pubDate || Date.now());
     const defaultName = buildFileName(episodeTitle, d);
     if (folder.getFilesByName(defaultName).hasNext()) {
@@ -1003,9 +997,29 @@ function syncDownloadedFlagWithDrive(url, podcastTitle, episodeTitle, pubDate, d
 // DRIVE HELPERS
 // ============================================================
 
+/**
+ * Purpose: Get the Drive folder that holds all podcast folders and OPML backups.
+ * Operation: Uses the folder ID remembered in the `rootFolderId` script property when that
+ *   folder still exists and is not in the trash. Otherwise looks the folder up by its name in
+ *   the current language (as before) or creates it, and remembers its ID. Remembering the ID
+ *   lets `setLanguage` rename the folder without the code losing track of it.
+ */
 function getRootFolder() {
-  const it = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_FOLDER_NAME);
+  const props = PropertiesService.getScriptProperties();
+  const savedId = props.getProperty(PROP_ROOT_FOLDER_ID);
+  if (savedId) {
+    try {
+      const saved = DriveApp.getFolderById(savedId);
+      if (!saved.isTrashed()) return saved;
+    } catch (e) {
+      // Deleted or inaccessible: fall through and find or create it again
+    }
+  }
+  const name = ROOT_FOLDER_NAMES[getLang_()];
+  const it = DriveApp.getFoldersByName(name);
+  const folder = it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  props.setProperty(PROP_ROOT_FOLDER_ID, folder.getId());
+  return folder;
 }
 
 /**
@@ -1066,7 +1080,7 @@ function buildFileName(episodeTitle, pubDate, ext) {
  */
 function buildFileBaseName(episodeTitle, pubDate) {
   const dateStr = formatDateYYMMDD(pubDate || new Date());
-  const safeTitle = sanitizeFileName(episodeTitle) || 'פרק';
+  const safeTitle = sanitizeFileName(episodeTitle) || t_('default.episode');
   return `${dateStr} ${safeTitle}`;
 }
 
@@ -1075,14 +1089,9 @@ function buildFileBaseName(episodeTitle, pubDate) {
 // ============================================================
 
 function writeLog(podcastTitle, episodeTitle, status, note, link) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(LOG_SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(LOG_SHEET_NAME);
-    sheet.appendRow(['תאריך', 'הסכת', 'פרק', 'סטטוס', 'הערה', 'קישור']);
-    sheet.setFrozenRows(1);
-  } else if (sheet.getLastColumn() < 6) {
-    sheet.getRange(1, 6).setValue('קישור');
+  const sheet = ensureSheetWithHeaders('log');
+  if (sheet.getLastColumn() < 6) {
+    sheet.getRange(1, 6).setValue(sheetHeadersForKey_('log')[5]);
   }
   sheet.appendRow([
     new Date(),
@@ -1265,7 +1274,7 @@ function isTransientHttpStatus(code) {
  *   - no flag: any other refusal; the worker counts it as a failed round for the episode.
  * @param {number} code     - HTTP status code Drive returned.
  * @param {string} bodyText - Response body (contains Drive's `reason`).
- * @param {string} prefix   - Hebrew description of the step that failed.
+ * @param {string} prefix   - Description of the step that failed, in the current language.
  * @returns {Error}
  */
 function buildDriveHttpError(code, bodyText, prefix) {
@@ -1325,12 +1334,12 @@ function createResumableUploadSession(fileName, mimeType, folderId, description)
   }
 
   if (code !== 200) {
-    throw buildDriveHttpError(code, resp.getContentText(), 'יצירת סשן העלאה נכשלה');
+    throw buildDriveHttpError(code, resp.getContentText(), t_('err.uploadSessionFailed'));
   }
 
   const location = getHeaderCaseInsensitive(resp.getHeaders(), 'Location');
   if (!location) {
-    throw new Error('שרת Drive לא החזיר Location header עבור סשן ההעלאה');
+    throw new Error(t_('err.noLocationHeader'));
   }
   return location;
 }
@@ -1363,7 +1372,7 @@ function requestResumableUploadSession(token, mimeType, metadata) {
     );
   } catch (e) {
     // The request never got an answer (DNS, timeout, ...) – worth another attempt.
-    const err = new Error(`שגיאת רשת ביצירת סשן העלאה: ${e.message || String(e)}`);
+    const err = new Error(t_('err.uploadSessionNetwork', { error: e.message || String(e) }));
     err.isNetworkRetryable = true;
     throw err;
   }
@@ -1403,7 +1412,7 @@ function queryResumableSessionProgress(sessionUrl) {
   }
   // 200/201 = already complete (should not happen if we are querying mid-upload)
   if (code === 200 || code === 201) return -1; // sentinel: upload already finished
-  throw new Error(`שאילתת מצב סשן ההעלאה נכשלה: HTTP ${code}`);
+  throw new Error(t_('err.sessionQueryFailed', { code: code }));
 }
 
 /**
@@ -1530,7 +1539,7 @@ function fetchWithRedirects(url, options, maxRedirects) {
     }
     return { response: resp, finalUrl: currentUrl };
   }
-  throw new Error(`חריגה ממספר ההפניות (Too many redirects) עבור: ${url}`);
+  throw new Error(t_('err.tooManyRedirects', { url: url }));
 }
 
 /**
@@ -1670,7 +1679,7 @@ function downloadResumable(episodeUrl, episodeTitle, pubDate, folder, descriptio
       downloadResp = chunkResult.response;
       directUrl = chunkResult.finalUrl;
     } catch (e) {
-      const err = new Error(`שגיאת רשת בהורדת chunk ${chunkIndex}: ${e.message}`);
+      const err = new Error(t_('err.chunkDownloadNetwork', { index: chunkIndex, error: e.message }));
       err.isNetworkRetryable = true;
       err.resumeSessionUrl = sessionUrl; // keep what Drive already received for the retry
       throw err;
@@ -1734,7 +1743,7 @@ function downloadResumable(episodeUrl, episodeTitle, pubDate, folder, descriptio
       chunkPayload = new Uint8Array(0);
     } else {
       downloadResp = null;
-      const err = new Error(`HTTP ${downloadCode} בעת הורדת chunk ${chunkIndex} מהשרת`);
+      const err = new Error(t_('err.chunkDownloadHttp', { code: downloadCode, index: chunkIndex }));
       // A podcast server that is overloaded or briefly down (5xx / 429 / 408) is as temporary as
       // a network error and gets the same retries. 403 / 404 and the like are final for this round.
       if (isTransientHttpStatus(downloadCode)) {
@@ -1784,7 +1793,7 @@ function downloadResumable(episodeUrl, episodeTitle, pubDate, folder, descriptio
         err.resumeSessionUrl = sessionUrl;
         throw err;
       }
-      const err = new Error(`שגיאת רשת בהעלאת chunk ${chunkIndex} לדרייב: ${msg}`);
+      const err = new Error(t_('err.chunkUploadNetwork', { index: chunkIndex, error: msg }));
       err.isNetworkRetryable = true;
       err.resumeSessionUrl = sessionUrl;
       throw err;
@@ -1827,7 +1836,7 @@ function downloadResumable(episodeUrl, episodeTitle, pubDate, folder, descriptio
       chunkIndex++;
       continue;
     } else {
-      const err = buildDriveHttpError(uploadCode, uploadResp.getContentText(), `שגיאה בהעלאת chunk ${chunkIndex} לדרייב`);
+      const err = buildDriveHttpError(uploadCode, uploadResp.getContentText(), t_('err.chunkUploadFailed', { index: chunkIndex }));
       // Keep the session so a retry (or a resume after space is freed) continues from the bytes
       // Drive already holds; `queryResumableSessionProgress` starts over if the session is gone.
       err.resumeSessionUrl = sessionUrl;
@@ -1836,7 +1845,7 @@ function downloadResumable(episodeUrl, episodeTitle, pubDate, folder, descriptio
   }
 
   if (!fileId) {
-    throw new Error('ההעלאה הושלמה אך לא ניתן לאתר את ה-fileId בדרייב');
+    throw new Error(t_('err.fileIdMissing'));
   }
 
   debugStep('downloadResumable: finished', `file=${fileName} id=${fileId}`, runT0);
@@ -1885,7 +1894,7 @@ function parseRSS(xmlUrl, runT0, subscriptionDateMs, options) {
   const resp = UrlFetchApp.fetch(xmlUrl, { followRedirects: true, muteHttpExceptions: true });
   debugStep('parseRSS: UrlFetch done', 'HTTP ' + resp.getResponseCode(), runT0);
   if (resp.getResponseCode() >= 400) {
-    throw new Error(`לא ניתן לטעון RSS: HTTP ${resp.getResponseCode()}`);
+    throw new Error(t_('err.rssLoad', { code: resp.getResponseCode() }));
   }
 
   const rawText = resp.getContentText();
@@ -1896,7 +1905,7 @@ function parseRSS(xmlUrl, runT0, subscriptionDateMs, options) {
   debugStep('parseRSS: XmlService.parse done', null, runT0);
   const root = doc.getRootElement();
   const channel = root.getChild('channel');
-  if (!channel) throw new Error('פורמט RSS לא תקין – חסר אלמנט channel');
+  if (!channel) throw new Error(t_('err.rssNoChannel'));
 
   const itunesNs = XmlService.getNamespace('http://www.itunes.com/dtds/podcast-1.0.dtd');
 
@@ -1911,7 +1920,7 @@ function parseRSS(xmlUrl, runT0, subscriptionDateMs, options) {
     } catch (_) { /* namespace not present */ }
   }
 
-  const podcastTitle = channel.getChildText('title') || 'ללא שם';
+  const podcastTitle = channel.getChildText('title') || t_('default.untitled');
 
   const episodes = [];
   const items = channel.getChildren('item');
@@ -1941,7 +1950,7 @@ function parseRSS(xmlUrl, runT0, subscriptionDateMs, options) {
     } catch (_) { /* ignore */ }
 
     const episode = {
-      title: (item.getChildText('title') || 'ללא שם').trim(),
+      title: (item.getChildText('title') || t_('default.untitled')).trim(),
       date: dateText,
       description,
       url
@@ -2050,7 +2059,7 @@ function fetchPodcastInfo(rssUrl) {
     const feed = sanitizeXmlForParsing(resp.getContentText());
     const doc = XmlService.parse(feed);
     const channel = doc.getRootElement().getChild('channel');
-    if (!channel) return { success: false, error: 'פורמט RSS לא תקין' };
+    if (!channel) return { success: false, error: t_('msg.invalidRss') };
     
     let description = '';
     try {
@@ -2132,7 +2141,7 @@ function downloadEpisode(episodeData) {
   let runT0;
   try {
     if (!episodeData || !episodeData.url) {
-      return { success: false, error: 'נתוני הפרק חסרים' };
+      return { success: false, error: t_('msg.episodeDataMissing') };
     }
 
     runT0 = Date.now();
@@ -2142,8 +2151,8 @@ function downloadEpisode(episodeData) {
     // Sync downloaded flag with Drive (manual-only: if file was deleted, allow re-download)
     syncDownloadedFlagWithDrive(
       episodeData.url,
-      episodeData.podcastTitle || 'כללי',
-      episodeData.title || 'פרק',
+      episodeData.podcastTitle || t_('default.podcast'),
+      episodeData.title || t_('default.episode'),
       pubDate,
       undefined,
       runT0
@@ -2151,7 +2160,7 @@ function downloadEpisode(episodeData) {
 
     if (isDownloaded(episodeData.url)) {
       debugStep('downloadEpisode (sidebar): already downloaded', null, runT0);
-      return { success: false, alreadyDownloaded: true, error: 'הפרק כבר הורד בעבר' };
+      return { success: false, alreadyDownloaded: true, error: t_('msg.alreadyDownloaded') };
     }
 
     // Guard against double-tapping the button: check if the URL is already queued
@@ -2164,11 +2173,11 @@ function downloadEpisode(episodeData) {
     // of attempts again (also re-enables automatic retries if the scan had given up on it).
     clearEpisodeFailure(episodeData.url);
 
-    // Enqueue the job with manualDownload=true so the worker logs it as "הורד ידנית"
+    // Enqueue the job with manualDownload=true so the worker logs it as "downloaded manually"
     enqueueDownloadJob({
-      podcastTitle: episodeData.podcastTitle || 'כללי',
+      podcastTitle: episodeData.podcastTitle || t_('default.podcast'),
       episodeUrl:   episodeData.url,
-      episodeTitle: episodeData.title || 'פרק',
+      episodeTitle: episodeData.title || t_('default.episode'),
       pubDate:      pubDate.toISOString(),
       description:  descriptionToPlainText(episodeData.descriptionHtml),
       manualDownload: true
@@ -2188,8 +2197,8 @@ function downloadEpisode(episodeData) {
     debugStep('downloadEpisode (sidebar): catch', (e.message || String(e)).slice(0, 200), runT0);
     const isDriveFull = (e.message || '').toLowerCase().includes('storage');
     let userMessage = e.message;
-    if (isDriveFull) userMessage = 'Drive מלא – הורדה נכשלה';
-    writeLog(episodeData?.podcastTitle || '', episodeData?.title || '', 'שגיאה', userMessage);
+    if (isDriveFull) userMessage = t_('msg.driveFullDownload');
+    writeLog(episodeData?.podcastTitle || '', episodeData?.title || '', t_('log.error'), userMessage);
     return { success: false, error: userMessage, driveFull: isDriveFull };
   }
 }
@@ -2200,7 +2209,7 @@ function searchPodcasts(query) {
     const url = `https://itunes.apple.com/search?media=podcast&term=${encodeURIComponent(query)}&limit=20`;
     const resp = UrlFetchApp.fetch(url, { followRedirects: true, muteHttpExceptions: true });
     if (resp.getResponseCode() !== 200) {
-      return { success: false, error: `שגיאת חיפוש: HTTP ${resp.getResponseCode()}` };
+      return { success: false, error: t_('msg.searchError', { code: resp.getResponseCode() }) };
     }
     const data = JSON.parse(resp.getContentText());
     const subs = getSubscriptions();
@@ -2320,28 +2329,28 @@ function getPodcastIndexAuthHeaders() {
 
 function importOPML(opmlText) {
   try {
-    console.log('importOPML: מתחיל בניתוח טקסט ה-OPML');
+    console.log('importOPML: parsing the OPML text');
     const doc = XmlService.parse(sanitizeXmlForParsing(opmlText));
     const root = doc.getRootElement();
     const body = root.getChild('body');
-    if (!body) return { success: false, error: 'קובץ OPML לא תקין – חסר אלמנט body' };
+    if (!body) return { success: false, error: t_('msg.opmlNoBody') };
 
     const feeds = [];
     collectFeedsFromOutlines(body, feeds);
 
     if (feeds.length === 0) {
-      console.warn('importOPML: לא נמצאו הסכתים בקובץ ה-OPML');
-      return { success: false, error: 'לא נמצאו feeds בקובץ ה-OPML' };
+      console.warn('importOPML: no podcasts found in the OPML file');
+      return { success: false, error: t_('msg.opmlNoFeeds') };
     }
 
-    console.log(`importOPML: נמצאו ${feeds.length} הסכתים בקובץ. מתחיל ייבוא...`);
+    console.log(`importOPML: found ${feeds.length} podcasts in the file, importing...`);
 
     const BATCH_SIZE = 50;
     const finalSubscriptions = [];
 
     for (let i = 0; i < feeds.length; i += BATCH_SIZE) {
       const batch = feeds.slice(i, i + BATCH_SIZE);
-      console.log(`importOPML: מעבד מקבץ ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} הסכתים)...`);
+      console.log(`importOPML: processing batch ${Math.floor(i / BATCH_SIZE) + 1} (${batch.length} podcasts)...`);
       
       // Pre-filter bad URLs to prevent them from crashing the entire fetchAll batch
       const requests = batch.map(feed => {
@@ -2355,7 +2364,7 @@ function importOPML(opmlText) {
       try {
         responses = UrlFetchApp.fetchAll(requests);
       } catch (e) {
-        console.warn(`importOPML: שגיאה בשליפת מקבץ במקביל, מנסה באופן טורי... ${e.message}`);
+        console.warn(`importOPML: parallel batch fetch failed, retrying one by one... ${e.message}`);
         // Fallback: If fetchAll fails (e.g. DNS error on one of the URLs), fetch sequentially
         responses = batch.map(feed => {
           try {
@@ -2390,11 +2399,11 @@ function importOPML(opmlText) {
     const added = result.added || 0;
     const skipped = result.skipped || 0;
 
-    console.log(`importOPML: הייבוא הושלם. נוספו: ${added}, דולגו: ${skipped}.`);
+    console.log(`importOPML: import finished. Added: ${added}, skipped: ${skipped}.`);
     return { success: true, added, skipped };
   } catch (e) {
-    console.error(`importOPML: שגיאה בניתוח OPML: ${e.message}`, e.stack);
-    return { success: false, error: `שגיאה בניתוח OPML: ${e.message}` };
+    console.error(`importOPML: OPML parse error: ${e.message}`, e.stack);
+    return { success: false, error: t_('msg.opmlParseError', { error: e.message }) };
   }
 }
 
@@ -2462,12 +2471,12 @@ function importOPMLFromDrive(fileId) {
       }
     }
     if (!inRoot) {
-      return { success: false, error: 'הקובץ לא נמצא בתיקיית הסכתים.' };
+      return { success: false, error: t_('msg.opmlNotInFolder') };
     }
     const content = file.getBlob().getDataAsString();
     return importOPML(content);
   } catch (e) {
-    return { success: false, error: 'שגיאה בקריאת הקובץ מהדרייב: ' + e.message };
+    return { success: false, error: t_('msg.opmlReadError', { error: e.message }) };
   }
 }
 
@@ -2519,23 +2528,23 @@ function cleanupOldOPMLs() {
 
 function exportOPML() {
   try {
-    console.log('exportOPML: מתחיל ייצוא OPML לגיבוי');
+    console.log('exportOPML: starting OPML backup export');
     const subs = getSubscriptions();
     const entries = Object.entries(subs);
     if (entries.length === 0) {
-      console.warn('exportOPML: אין מנויים לייצוא');
-      return { success: false, error: 'אין מנויים לייצוא' };
+      console.warn('exportOPML: no subscriptions to export');
+      return { success: false, error: t_('msg.nothingToExport') };
     }
 
     const dateStr = formatDateYYMMDD(new Date());
     const escAttr = s => (s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    console.log(`exportOPML: מייצר קובץ XML עבור ${entries.length} הסכתים...`);
+    console.log(`exportOPML: building XML for ${entries.length} podcasts...`);
 
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<opml version="2.0">\n`;
     xml += `  <head>\n`;
-    xml += `    <title>הסכתים – מנויים</title>\n`;
+    xml += `    <title>${escAttr(t_('opml.fileTitle'))}</title>\n`;
     xml += `    <dateCreated>${new Date().toUTCString()}</dateCreated>\n`;
     xml += `  </head>\n`;
     xml += `  <body>\n`;
@@ -2551,11 +2560,11 @@ function exportOPML() {
     const folder = getRootFolder();
     const fileName = `subscriptions_${dateStr}.opml`;
     
-    console.log(`exportOPML: שומר את הקובץ ${fileName} לתיקיית ההסכתים בדרייב...`);
+    console.log(`exportOPML: saving ${fileName} to the podcasts folder in Drive...`);
     const blob = Utilities.newBlob(xml, 'text/x-opml; charset=UTF-8', fileName);
     const file = folder.createFile(blob);
 
-    console.log(`exportOPML: הקובץ נשמר בהצלחה! מזהה קובץ: ${file.getId()}`);
+    console.log(`exportOPML: file saved, ID: ${file.getId()}`);
 
     return {
       success: true,
@@ -2680,7 +2689,7 @@ function podcastManager() {
       debugStep('podcastManager: episodes after date filter', 'count=' + episodes.length, runT0);
     } catch (e) {
       debugStep('podcastManager: parseRSS failed', e.message || String(e), runT0);
-      writeLog(subData.title, '—', 'שגיאת RSS', e.message);
+      writeLog(subData.title, '—', t_('log.rssError'), e.message);
       continue;
     }
     if (shouldStop()) {
@@ -2740,11 +2749,11 @@ function podcastManager() {
         debugStep('podcastManager: enqueue error', (e.message || String(e)).slice(0, 200), runT0);
         const msg = e.message || '';
         if (msg.toLowerCase().includes('storage') || msg.toLowerCase().includes('quota')) {
-          writeLog(subData.title, ep.title, 'שגיאה', 'נכשל בהכנסה לתור – חריגה באחסון');
+          writeLog(subData.title, ep.title, t_('log.error'), t_('note.queueStorage'));
           driveFull = true;
           break;
         }
-        writeLog(subData.title, ep.title, 'שגיאה', msg);
+        writeLog(subData.title, ep.title, t_('log.error'), msg);
         checkpointProgress({ podcastUrl: rssUrl, podcastIndex: pi, episodeIndex: ei + 1 });
       }
     }
@@ -2837,7 +2846,7 @@ function runDownloadWorker_() {
 
   const pubDate = job.pubDate ? new Date(job.pubDate) : new Date();
   const safeDate = isNaN(pubDate.getTime()) ? new Date() : pubDate;
-  const podcastTitle = job.podcastTitle || 'כללי';
+  const podcastTitle = job.podcastTitle || t_('default.podcast');
 
   if (isDownloaded(job.episodeUrl, downloadedSet)) {
     debugStep('downloadWorker: skip downloaded', debugSnippet(job.episodeUrl, 100), runT0);
@@ -2850,7 +2859,7 @@ function runDownloadWorker_() {
     const folder = getPodcastFolder(podcastTitle);
     const results = downloadEpisodeToFolder(
       job.episodeUrl,
-      job.episodeTitle || 'פרק',
+      job.episodeTitle || t_('default.episode'),
       safeDate,
       folder,
       job.description || '',
@@ -2865,8 +2874,8 @@ function runDownloadWorker_() {
     clearEpisodeFailure(job.episodeUrl);
     const link = results.map(r => r.driveUrl).join('\n');
     // Respect the manualDownload flag set by downloadEpisode (sidebar) to log correctly
-    const logStatus = job.manualDownload ? 'הורד ידנית' : 'הורד אוטומטית';
-    writeLog(podcastTitle, job.episodeTitle || 'פרק', logStatus, '', link);
+    const logStatus = job.manualDownload ? t_('log.downloadedManual') : t_('log.downloadedAuto');
+    writeLog(podcastTitle, job.episodeTitle || t_('default.episode'), logStatus, '', link);
     shiftDownloadQueue();
     debugStep('downloadWorker: download OK', 'files=' + results.length, runT0);
   } catch (e) {
@@ -2885,8 +2894,8 @@ function runDownloadWorker_() {
         job.resumeSessionUrl = e.resumeSessionUrl;
         updateDownloadQueueHead(job);
       }
-      writeLog(podcastTitle, job.episodeTitle || 'פרק', 'שגיאה',
-        `האחסון ב-Drive מלא. ההורדות מושהות (${getDownloadQueueLength()} פרקים ממתינים בתור) ויתחדשו אוטומטית בבדיקה הבאה לאחר שיתפנה מקום.`);
+      writeLog(podcastTitle, job.episodeTitle || t_('default.episode'), t_('log.error'),
+        t_('note.driveFullPaused', { count: getDownloadQueueLength() }));
       deleteDownloadWorkerTrigger();
       debugStep('downloadWorker: Drive full – queue paused', 'queue=' + getDownloadQueueLength(), runT0);
       return;
@@ -2897,15 +2906,15 @@ function runDownloadWorker_() {
         // Keep the Drive session (when the error carries one) so the retry resumes the upload.
         if (e.resumeSessionUrl !== undefined) job.resumeSessionUrl = e.resumeSessionUrl;
         updateDownloadQueueHead(job);
-        writeLog(podcastTitle, job.episodeTitle || 'פרק', 'אזהרה', `שגיאה זמנית, ניסיון ${job.networkRetries} מתוך ${MAX_TRANSIENT_RETRIES}. ממתין לריצה הבאה... (${msg})`);
+        writeLog(podcastTitle, job.episodeTitle || t_('default.episode'), t_('log.warning'), t_('note.transientRetry', { attempt: job.networkRetries, max: MAX_TRANSIENT_RETRIES, error: msg }));
         debugStep('downloadWorker: temporary error, retry scheduled', `retries=${job.networkRetries}`, runT0);
       } else {
-        failEpisodeRound(job, podcastTitle, `נכשל לאחר ${MAX_TRANSIENT_RETRIES} ניסיונות חוזרים עקב שגיאה זמנית. ${msg}`, runT0);
+        failEpisodeRound(job, podcastTitle, t_('note.transientGaveUp', { max: MAX_TRANSIENT_RETRIES, error: msg }), runT0);
       }
     } else {
       const msg = e && e.message ? e.message : String(e);
       const note = (msg.includes('Range requests') || msg.includes('מגבלת UrlFetch'))
-        ? 'לא ניתן להוריד – הקובץ גדול מדי והשרת אינו תומך בחלוקה לחלקים (Range)'
+        ? t_('note.noRangeSupport')
         : msg;
       failEpisodeRound(job, podcastTitle, note, runT0);
     }
@@ -2927,12 +2936,12 @@ function runDownloadWorker_() {
  *   tells the user that automatic retries have stopped and how to try again.
  */
 function failEpisodeRound(job, podcastTitle, note, runT0) {
-  const episodeTitle = job.episodeTitle || 'פרק';
-  writeLog(podcastTitle, episodeTitle, 'שגיאה', note);
+  const episodeTitle = job.episodeTitle || t_('default.episode');
+  writeLog(podcastTitle, episodeTitle, t_('log.error'), note);
   const failures = recordEpisodeFailure(job.episodeUrl, podcastTitle, episodeTitle, note);
   if (failures === MAX_EPISODE_FAILURES) {
-    writeLog(podcastTitle, episodeTitle, 'שגיאה',
-      `ההורדה נכשלה ${MAX_EPISODE_FAILURES} פעמים ברצף ולכן לא תנוסה שוב אוטומטית. אפשר לנסות שוב ידנית מתוך מנהל ההסכתים.`);
+    writeLog(podcastTitle, episodeTitle, t_('log.error'),
+      t_('note.gaveUp', { max: MAX_EPISODE_FAILURES }));
   }
   shiftDownloadQueue();
   debugStep('downloadWorker: failed and removed from queue', `failures=${failures} ` + debugSnippet(note, 160), runT0);
@@ -2940,59 +2949,104 @@ function failEpisodeRound(job, podcastTitle, note, runT0) {
 
 function getLastAutoRunLabel() {
   const raw = PropertiesService.getScriptProperties().getProperty(PROP_LAST_RUN);
-  if (!raw) return 'הורדה אוטומטית אחרונה: טרם בוצעה';
-  const ts = parseInt(raw, 10);
-  if (isNaN(ts)) return 'הורדה אוטומטית אחרונה: טרם בוצעה';
-  const tz = Session.getScriptTimeZone() || 'Asia/Jerusalem';
+  const ts = raw ? parseInt(raw, 10) : NaN;
+  if (isNaN(ts)) return t_('lastRun.never');
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() || Session.getScriptTimeZone();
   const text = Utilities.formatDate(new Date(ts), tz, 'dd/MM/yyyy HH:mm');
-  return `הורדה אוטומטית אחרונה: ${text}`;
+  return t_('lastRun.at', { time: text });
+}
+
+/**
+ * Purpose: Show dates and times in the spreadsheet (the Log, the last-run label) in the user's
+ *   own time zone instead of the template's (Israel).
+ * Operation: The management dialog sends the time zone of the computer it runs on (the browser
+ *   knows it; the script, running on Google's servers, does not). When it is a valid zone name
+ *   and differs from the spreadsheet's, the spreadsheet's time zone is changed. Times already in
+ *   the sheet are stored as exact moments, so only the way they are displayed changes.
+ * @param {string} timeZone - IANA zone name from the browser, e.g. "Europe/London".
+ * @returns {{ changed: boolean }}
+ */
+function syncSpreadsheetTimeZone(timeZone) {
+  const tz = String(timeZone || '').trim();
+  if (!/^[A-Za-z]+(?:[\/_+-][A-Za-z0-9_+-]+)*$/.test(tz)) return { changed: false };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss.getSpreadsheetTimeZone() === tz) return { changed: false };
+  try {
+    ss.setSpreadsheetTimeZone(tz);
+    console.log(`syncSpreadsheetTimeZone: spreadsheet time zone set to ${tz}`);
+    return { changed: true };
+  } catch (e) {
+    console.warn(`syncSpreadsheetTimeZone: could not set ${tz}: ${e.message}`);
+    return { changed: false };
+  }
 }
 
 /**
  * Purpose: One-time OAuth / permission confirmation step for the podcast manager script.
  *   Running this triggers Apps Script authorization; after success, the user can use the menu.
- * Operation: Shows a Hebrew alert confirming that permissions were granted and directing the user
- *   to the spreadsheet menu (🎙 הסכתים). Pair with `createStartSheet` and a button that runs this.
+ * Operation: Turns on the 6-hour automatic download and shows an alert, in the chosen language,
+ *   confirming that permissions were granted and pointing to the spreadsheet menu. Called by the
+ *   two start-sheet buttons through `startHebrew` / `startEnglish` (Languages.gs), which first set
+ *   the language.
  */
 function authorizeAndInit() {
   installTrigger();
-  SpreadsheetApp.getUi().alert('✓ ההרשאות אושרו בהצלחה! כעת אפשר להוסיף הסכתים מתפריט 🎙 הסכתים למעלה.');
+  SpreadsheetApp.getUi().alert(t_('alert.authorized'));
 }
 
 /**
- * Purpose: Creates a welcome / onboarding sheet named "התחלה" so new users see Hebrew instructions
- *   before using the podcast manager (including how to authorize the script once).
- * Operation: Inserts the sheet at index 0 if missing, sets column/row sizes, writes title and
- *   step-by-step text in column B, styles cells, and sets a green tab color to match the flow.
+ * Purpose: Creates the bilingual welcome / onboarding sheet of the template, so new users see
+ *   instructions in Hebrew and in English before using the podcast manager.
+ * Operation: Inserts the sheet at index 0 if missing (under its current or older name), writes
+ *   a title and step-by-step text in Hebrew (column B, right-to-left) and in English (column D,
+ *   left-to-right), styles the cells and sets a green tab color. The two buttons ("התחל בעברית"
+ *   running `startHebrew`, "Start in English" running `startEnglish`) are drawings, which Apps
+ *   Script cannot create: they are added by hand in the template under each column.
  */
 function createStartSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (ss.getSheetByName('התחלה')) return;
-  const sheet = ss.insertSheet('התחלה', 0);
+  const names = [START_SHEET_NAME].concat(START_SHEET_LEGACY_NAMES);
+  if (names.some(n => ss.getSheetByName(n))) return;
+  const sheet = ss.insertSheet(START_SHEET_NAME, 0);
 
   sheet.setColumnWidth(1, 30);
-  sheet.setColumnWidth(2, 400);
+  sheet.setColumnWidth(2, 380);
+  sheet.setColumnWidth(3, 40);
+  sheet.setColumnWidth(4, 380);
   sheet.setRowHeight(1, 30);
   sheet.setRowHeight(2, 60);
   sheet.setRowHeight(3, 200);
   sheet.setRowHeight(4, 60);
 
-  const titleRange = sheet.getRange('B2');
-  titleRange.setValue('🎙 ברוך הבא למנהל ההסכתים');
-  titleRange.setFontSize(18).setFontWeight('bold').setHorizontalAlignment('center').setVerticalAlignment('middle');
+  sheet.getRange('B2').setValue('🎙 ברוכים הבאים למנהל ההסכתים');
+  sheet.getRange('D2').setValue('🎙 Welcome to the Podcast Manager');
+  sheet.getRange('B2:D2').setFontSize(18).setFontWeight('bold')
+    .setHorizontalAlignment('center').setVerticalAlignment('middle');
 
-  const instrRange = sheet.getRange('B3');
-  instrRange.setValue(
+  sheet.getRange('B3').setValue(
     'לפני השימוש יש לאשר הרשאות גישה:\n\n' +
-    '① לחץ על הכפתור הירוק למטה\n' +
-    '② בחלון שייפתח — לחץ "Continue" ואשר את כל ההרשאות\n' +
-    '③ חזור לכאן — התפריט 🎙 הסכתים יהיה זמין'
+    '① לחצו על הכפתור הירוק "התחל בעברית" למטה\n' +
+    '② בחלון שייפתח — לחצו "Continue" ואשרו את כל ההרשאות\n' +
+    '③ חזרו לכאן — התפריט 🎙 הסכתים יהיה זמין'
   );
-  instrRange.setFontSize(13).setWrap(true).setVerticalAlignment('middle');
+  sheet.getRange('D3').setValue(
+    'Before you start, allow the script to access your Drive:\n\n' +
+    '① Click the green "Start in English" button below\n' +
+    '② In the window that opens, click "Continue" and allow all permissions\n' +
+    '③ Come back here: the 🎙 Podcasts menu will be available'
+  );
+  sheet.getRange('B3:D3').setFontSize(13).setWrap(true).setVerticalAlignment('middle');
+  sheet.getRange('B3').setHorizontalAlignment('right');
+  sheet.getRange('D3').setHorizontalAlignment('left');
 
-  const noteRange = sheet.getRange('B4');
-  noteRange.setValue('פעולה זו נדרשת פעם אחת בלבד.');
-  noteRange.setFontSize(11).setFontColor('#888888').setHorizontalAlignment('center');
+  sheet.getRange('B4').setValue('פעולה זו נדרשת פעם אחת בלבד.');
+  sheet.getRange('D4').setValue('You only need to do this once.');
+  sheet.getRange('B4:D4').setFontSize(11).setFontColor('#5f6368').setHorizontalAlignment('center');
+
+  // The sheet itself is left-to-right, so the Hebrew cells need an explicit right-to-left text
+  // direction; without it a Hebrew line that contains an English word ("Continue") is jumbled.
+  sheet.getRange('B2:B4').setTextDirection(SpreadsheetApp.TextDirection.RIGHT_TO_LEFT);
+  sheet.getRange('D2:D4').setTextDirection(SpreadsheetApp.TextDirection.LEFT_TO_RIGHT);
 
   sheet.setTabColor('#34A853');
 }
