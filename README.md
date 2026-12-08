@@ -91,11 +91,6 @@ If you want to deploy the code yourself or contribute:
    ```
 6. Open your Google Sheet, navigate to **Extensions → Apps Script**, run `startEnglish` (or `startHebrew`) once to choose the language and complete authorization, and refresh the page.
 
-### Finishing a change (maintainer)
-1. Commit and push to GitHub.
-2. `clasp push` – uploads the code to the Apps Script project bound to the public template spreadsheet (`.clasp.json`). Copies that users already made are not updated.
-3. `index.html` is served by GitHub Pages from the repository, so the push in step 1 publishes it.
-
 ---
 
 ## 📜 Storage Layout
