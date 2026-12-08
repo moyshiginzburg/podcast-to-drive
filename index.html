@@ -259,10 +259,11 @@
     }
 
     /* Language switch: one page holds both languages; only one <main> is shown at a time */
+    /* The button sits in the normal flow, on its own row above the title, aligned
+       to the content's edge (not the window's), so it never covers the title. */
     .lang-switch {
-      position: absolute;
-      top: 12px;
-      inset-inline-end: 16px;
+      display: block;
+      margin-inline-start: auto;
       background: #fff;
       color: var(--primary);
       border: 1px solid var(--border);

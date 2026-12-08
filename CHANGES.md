@@ -1,3 +1,8 @@
+## 2026-12-08 – Language Button Placement on the Install Page
+
+- The language switch button on `index.html` was positioned against the browser window (`position: absolute` with no positioned parent), so on a computer it sat at the far corner of the screen, away from the centered content, and on a phone it covered part of the title.
+- It is now in the normal page flow, on its own row above the title, aligned to the edge of the content column (`display: block; margin-inline-start: auto`). Checked in headless Chromium at 1400px and 400px wide, in Hebrew and English.
+
 ## 2026-12-08 – Maintainer Notes Moved to AGENTS.md
 
 - The "Finishing a change (maintainer)" section left the README, which is meant for users, and moved to a new `AGENTS.md` (instructions for AI agents and the maintainer; not linked from the README).
